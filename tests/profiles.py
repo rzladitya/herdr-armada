@@ -74,6 +74,7 @@ def rules(w):
     w.ok("tidak dapat diubah" in w.ask(w.a,"save",id="frontend",scope="global",expected="",profile=w.body(fe,id="qa"))["error"],"ID is stable")
     for change in (dict(enabled=False),dict(delegates=[]),dict(tools=["Read"]),dict(engine="codex",model="inherit")): w.refused(lead,"Orchestrator",**change)
     w.refused(rnd,"harus memakai Claude Code",engine="codex",model="inherit")
+    w.refused(fe,"hanya untuk orchestrator",tools=[*fe["tools"],"SendMessage"])
     w.ok(w.ask(w.a,"validate",id="frontend",scope="global",expected="",profile=w.body(fe,model="claude-opus-5-6")).get("valid"),"a full model ID")
     w.ok("Orchestrator" in w.ask(w.a,"remove",id="lead",scope="global",expected="")["error"],"lead stays")
     for word,to in (("dua lapis","solution-architect"),("tidak dapat","rnd-lead"),("tidak dapat","lead"),("belum ada","hantu")):

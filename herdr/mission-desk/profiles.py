@@ -21,7 +21,7 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(HERE))
 import engines
 
-TOOLS=("Read","Glob","Grep","Write","Edit","Bash","PowerShell","WebSearch","WebFetch","Agent","TaskStop")
+TOOLS=("Read","Glob","Grep","Write","Edit","Bash","PowerShell","WebSearch","WebFetch","Agent","TaskStop","SendMessage")
 WRITES=("project","docs")
 ID=re.compile(r"[a-z](?:[a-z0-9]|-(?=[a-z0-9])){1,38}")
 REF=re.compile(r"mission:([a-z][a-z0-9]*(?:-[a-z0-9]+)*)")
@@ -195,6 +195,8 @@ def schema(p):
             bad("max_turns","Batas giliran wajib diisi untuk spesialis.")
     elif type(turns) is not int or not 1<=turns<=100:
         bad("max_turns","Batas giliran berupa bilangan bulat 1 sampai 100.")
+    if "SendMessage" in tools and p["id"]!=LEAD:
+        bad("tools","SendMessage hanya untuk orchestrator.")
     if p["id"]==LEAD:
         if not p["enabled"] or "Agent" not in tools or delegates!=["*"]:
             bad("delegates","Orchestrator harus aktif dan memiliki izin delegasi.")

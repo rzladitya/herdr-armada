@@ -9,10 +9,10 @@ NAMES={r:r for r in "lead solution-architect qa review security backend docs pro
 CATALOG=dict(names=NAMES,writes={r:"project" if r in ("backend","docs") else "docs" for r in NAMES},
     delegates={"lead":[r for r in NAMES if r!="lead"],"solution-architect":["research","security"]})
 bad=[];count=0
-def case(want,role,tool,args,note=""):
+def case(want,role,tool,args,note="",crew=None,catalog=CATALOG):
     global count
     count+=1
-    try: got=guard.check(dict(agent_type="mission:"+role,tool_name=tool,tool_input=args,cwd=str(root)),CATALOG,root)
+    try: got=guard.check(dict(agent_type="mission:"+role,tool_name=tool,tool_input=args,cwd=str(root)),catalog,root,crew)
     except ValueError as e: got=str(e)
     if bool(got)!=(want=="tolak"): bad.append((want,role,tool,args,got,note))
 def sh(want,role,*lines,tool="Bash"):
@@ -104,6 +104,15 @@ with tempfile.TemporaryDirectory(prefix="Nusantara é ") as td:
     for want,role,to in (("boleh","lead","mission:qa"),("tolak","lead","general-purpose"),("tolak","lead","mission:lead"),("tolak","lead",None),("boleh","solution-architect","mission:research"),
             ("tolak","solution-architect","mission:backend"),("tolak","qa","mission:backend"),("tolak","lead","mission:hantu")):
         case(want,role,"Agent",dict(subagent_type=to) if to else {})
+    # Only the orchestrator continues an agent, and only a maker on the card it worked on. SendMessage reaches nobody else.
+    crew=dict(b1=("mission:backend","RS-1",["RS-1"]),d1=("mission:docs","RS-1",["RS-1","RS-2"]),q1=("mission:qa","RS-1",["RS-1"]),r1=("mission:review",None,[]),s1=("mission:security","RS-1",["RS-1"]),p1=("mission:product","RS-1",["RS-1"]),
+        b2=("mission:backend","RS-1",["RS-2"]),b3=("mission:backend","RS-1",[]),b4=("mission:backend",None,["RS-1"]),b5=("mission:backend",None,[])).get
+    for want,to in (("boleh","b1"),("boleh","d1"),("boleh","b5"),*(("tolak",x) for x in ("q1","r1","s1","p1","b2","b3","b4","main","Atlas","s-c362","b1 [ref]","",None,["b1"]))):
+        case(want,"lead","SendMessage",dict(to=to,message="x"),crew=crew)
+    for role in ("backend","solution-architect","qa"):case("tolak",role,"SendMessage",dict(to="b1",message="x"),crew=crew)
+    case("tolak","lead","SendMessage",dict(to="b1",message="x"),"tanpa catatan panggilan");case("tolak","lead","SendMessage",{},crew=crew)
+    case("tolak","lead","SendMessage",dict(to="b1",message="x"),"agent code lain",crew,dict(CATALOG,engines=dict(backend={})))
+    case("tolak","lead","SendMessage",dict(to="q1",message="x"),"pemeriksa yang diberi izin tulis",crew,dict(CATALOG,writes=dict(CATALOG["writes"],qa="project")))
     # What leaves the computer.
     for want,q in (("boleh","OWASP ASVS session timeout 2026"),("tolak","Nusantara identity bug"),("tolak","hubungi budi@example.com"),("tolak",r"error di C:\Users\x\a.py"),("tolak","token ghp_abcdefghijklmnop1234"),("tolak","x "*200)):
         case(want,"research","WebSearch",dict(query=q))
@@ -112,5 +121,5 @@ with tempfile.TemporaryDirectory(prefix="Nusantara é ") as td:
     root=root.parent/"backend"; case("boleh","research","WebSearch",dict(query="backend framework benchmark"),"nama folder umum")
     case("boleh","qa","Read",dict(file_path="x"))
 for b in bad: print("FAIL",b)
-print(("FAIL" if bad else "PASS")+f" | {count} kasus penjaga: shell, berkas, delegasi, web")
+print(("FAIL" if bad else "PASS")+f" | {count} kasus penjaga: shell, berkas, delegasi, lanjutan, web")
 sys.exit(bool(bad))

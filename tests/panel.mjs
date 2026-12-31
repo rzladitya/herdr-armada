@@ -179,6 +179,13 @@ async function workspace(){
   assert.match(text,/P03-01\nEkspor laporan bulanan\n1\/3 selesai/);assert.match(text,/Quality Engineer\nValidasi mobile\nMenunggu\n—/);assert.match(text,/1 agent aktif/);
   assert.match(await desk.click("page-map"),/◆ Atlas · Mission Lead\nP03-01/);
   assert.match(await desk.click("page-logs"),/Security Engineer\nRead app\/identity\.py · Selesai/);
+  // An engineer that continues is at work again, under its new label, and its time starts again.
+  hook(p,run,{hook_event_name:"PostToolUse",tool_name:"SendMessage",tool_use_id:"m1",tool_input:{to:"sec",summary:"P03-01 perbaiki"},tool_response:{success:true,resumedAgentId:"sec"},agent_type:"mission:lead"});
+  life("SubagentStart","sec","security");await desk.v.reload?.();const again=cli(p,"snapshot").activity.find(a=>a.agent==="sec");
+  assert.equal(again.state,"working");assert(again.resumed>=again.started);
+  assert.equal(u.callState({...again,started:Date.now()-9e6}),"working","an old first start does not make a continued agent uncertain");
+  assert.equal(u.callState({...again,resumed:Date.now()-9e6}),"unknown");assert(u.callTime({...again,started:0})<6e4);
+  assert.equal(u.callLabel(again,"-"),"Dilanjutkan · P03-01 perbaiki");assert.equal(u.callLabel({},"-"),"-");
   assert.equal((await open("mission-desk",{mode:"map"})).v.page,"map","a Mission Map tab from v2.0 still opens the map");
   const board=await open("mission-desk",{mode:"board"});text=board.draw();
   assert.match(text,/Kanban Board\n1 tugas\nInbox 0/);assert.match(text,/In Progress\n1\nP03-01/);assert(!text.includes("App Preview"));
@@ -329,7 +336,7 @@ async function access(){
   const role=id=>prof("list").profiles.find(x=>x.id===id),m=await open("mission-manager",{space:"s1"});
   assert.match(m.draw(),/SPECIALISTS · 27\nKoordinasi\nSolution Architect[\s\S]*Discovery\nProduct Manager[\s\S]*Verify\nQuality Engineer[\s\S]*Release dan Operate\nRelease Manager/);
   assert(!m.draw().includes("Buatan sendiri"));
-  assert.match(await m.click("role-review"),/Berkas yang boleh diubah\nDitegakkan sebelum tool dijalankan/);assert.equal(m.v.form.writes,"docs");assert(m.ids().includes("tool-WebSearch"));
+  assert.match(await m.click("role-review"),/Berkas yang boleh diubah\nDitegakkan sebelum tool dijalankan/);assert.equal(m.v.form.writes,"docs");assert(m.ids().includes("tool-WebSearch"));assert(!m.ids().includes("tool-SendMessage"),"only the orchestrator may continue an agent");
   await m.check("tool-WebSearch",true);m.v.form.writes="project";m.v.touch();await m.click("role-save");
   assert.deepEqual([role("review").writes,role("review").tools.includes("WebSearch")],["project",true]);await m.click("role-reset");assert.equal(role("review").writes,"docs");
   H.shared["mission.manager"]={create:true,at:Date.now()};await settle();m.v.form.fields.name.set_value("Penulis SEO");await m.click("role-save");

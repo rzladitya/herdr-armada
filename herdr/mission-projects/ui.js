@@ -198,8 +198,11 @@ export function follow(view,cx,paths,ticking=()=>false){
 // ---- Sessions and calls --------------------------------------------------------------------
 const HOUR=3600000;
 export const callKey=c=>c.run+"/"+(c.agent||c.tool||c.started);
-export const callState=c=>c.state==="working"&&Date.now()-c.started>HOUR?"unknown":c.state;
-export const callTime=c=>c.state==="closed"||c.state==="waiting"?null:(c.ended||Date.now())-c.started;
+/** When the present run of this agent began: a continued one starts counting again. */
+const since=c=>c.resumed||c.started;
+export const callState=c=>c.state==="working"&&Date.now()-since(c)>HOUR?"unknown":c.state;
+export const callTime=c=>c.state==="closed"||c.state==="waiting"?null:(c.ended||Date.now())-since(c);
+export const callLabel=(c,none)=>(c.resumed?"Dilanjutkan · ":"")+(c.label||none);
 /** The coding agent that runs a role, as its profile says now. */
 export const engineName=(data,role)=>data.team.engines?.[String(role||"").split(":").pop()]||"Claude Code";
 export const roleName=(data,role)=>{const id=String(role||"").split(":").pop();return data.team.roles[id]||id;};

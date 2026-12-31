@@ -81,7 +81,7 @@ def shipped(env,project):
         if name in COORDINATORS|{"lead"}:expected.add("Agent")
         if name in RUN:expected|={"Bash","PowerShell"}
         if name in WEB:expected|={"WebSearch","WebFetch"}
-        if name=="lead":expected.add("TaskStop")
+        if name=="lead":expected|={"TaskStop","SendMessage"}
         assert len(a["tools"])==len(set(a["tools"])) and set(a["tools"])==expected,(name,a["tools"])
         assert (a["turns"] is None)==(name=="lead"),name
         if name!="lead":

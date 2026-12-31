@@ -5,7 +5,7 @@ import { h_flex, v_flex, InputState, Textarea, TextareaState } from "gpui-base";
 import { checking, props, setShared, settings, shared, spaces, theme } from "herdr";
 import { button, check, clickable, context, dialog, dot, ellipsis, entry, fg, follow, icon, input, localPath, picker, profiles, row } from "./ui.js";
 
-const TOOLS=["Read","Glob","Grep","Write","Edit","Bash","PowerShell","WebSearch","WebFetch","Agent","TaskStop"];
+const TOOLS=["Read","Glob","Grep","Write","Edit","Bash","PowerShell","WebSearch","WebFetch","Agent","TaskStop","SendMessage"];
 const TYPE="…"; // the last model choice: type an ID instead of picking one
 const WRITES=[["project","Berkas proyek"],["docs","Hanya docs/mission"]];
 const KEYS=["id","name","role","engine","model","tools","writes","delegates","max_turns","enabled","prompt"];
@@ -267,7 +267,7 @@ export default class AgentManager extends View {
       lead?"":f.delegates.length+" dipilih"));
     body.child(this.field("System prompt","prompt",Textarea.new(f.fields.prompt).w_full().h(Math.max(100,Math.min(420,this.height-456))).p(9).rounded(6).bg(t.background).border_1().border_color(t.input)
       .text_color(t.foreground).text_size(12.5).font_family(settings().font_family),f.id==="lead"?"{{nama}} dan {{katalog}} diisi ketika sesi dimulai":"{{standar}} diisi aturan akses dan standar kerja tim ketika sesi dimulai"));
-    body.child(this.field("Tools yang diizinkan","tools",h_flex().flex_wrap().gap(7).children(TOOLS.map(x=>check("tool-"+x,x,f.tools.includes(x),y=>this.setTool(x,y),lead&&x==="Agent")))));
+    body.child(this.field("Tools yang diizinkan","tools",h_flex().flex_wrap().gap(7).children(TOOLS.filter(x=>lead||x!=="SendMessage").map(x=>check("tool-"+x,x,f.tools.includes(x),y=>this.setTool(x,y),lead&&x==="Agent")))));
     if(p?.uses.length)body.child(fg("Dipakai oleh "+p.uses.map(u=>u.name).join(", ")+".",t.dim,11.5));
     body.child(fg("Katalog Orchestrator diperbarui setelah validasi. Perubahan berlaku untuk sesi berikutnya.",t.dim,11.5));
     const other=this.errors.filter(e=>e.id&&e.id!==v.id);

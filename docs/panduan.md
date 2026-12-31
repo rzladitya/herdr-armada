@@ -1,6 +1,6 @@
-# Panduan Armada 3.2
+# Panduan Armada 3.3
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.2.0**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.3.0**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -118,6 +118,7 @@ Setiap tool yang dipanggil Atlas dan spesialis diperiksa lebih dahulu. Yang dito
 - **Peran pemeriksa dan perencana:** semua perubahan berkas di luar `docs/mission/` dan folder temp, perubahan dependensi, dan perintah Git yang mengubah repositori. Mereka tetap boleh menjalankan tes.
 - **Engineer:** boleh membaca Git, menambah dan membuat commit di branch kartu. Yang bisa membuang pekerjaan atau memindahkan branch ditolak, misalnya `reset --hard`, `checkout`, `clean`, `stash`, `rebase`, `commit --amend`, juga commit langsung ke branch utama.
 - **Dokumen putusan** hanya bisa ditulis pemeriksanya: Code Reviewer, Quality Engineer, dan Security Engineer.
+- **Melanjutkan agent** hanya boleh dilakukan Atlas, hanya untuk peran yang mengubah berkas proyek, di sesi dan kartu yang sama. Pemeriksa dan perancang selalu dipanggil baru, supaya penilaiannya tidak terbawa kesimpulan lama. Role yang memakai Codex atau OpenCode juga selalu baru. Pesan ke sesi Claude lain ditolak.
 - **Web** hanya untuk Research, FinOps dan Security. Pencarian yang memuat nama proyek, nama pengguna, email, rahasia atau path lokal ditolak.
 
 Bila penjaga gagal berjalan, tool ikut ditolak. Penjaga membaca perintah sebelum dijalankan; ia bukan sandbox. Skrip atau tes proyek yang dijalankan tim tetap berjalan dengan hak akun Windows Anda. Jangan menjalankan tim pada kode yang tidak Anda percayai, dan simpan kredensial produksi di luar proyek.
@@ -130,6 +131,7 @@ Bila penjaga gagal berjalan, tool ikut ditolak. Penjaga membaca perintah sebelum
 ## Membaca aktivitas
 
 - **Aktif** berarti panggilan dimulai dan belum melapor. **Menunggu** berarti sudah diminta tetapi belum dimulai. **Selesai** berarti Claude Code mencatat akhir panggilan; itu tidak menilai mutu hasilnya. **Tanpa hasil** berarti sesi ditutup lebih dahulu. Setelah satu jam tanpa kabar, status menjadi **Belum pasti**.
+- **Dilanjutkan** berarti Atlas meneruskan engineer yang sama untuk memperbaiki pekerjaannya di kartu yang sama. Barisnya kembali **Aktif**, dan durasinya dihitung dari saat dilanjutkan.
 - **Sementara** berarti induk panggilan belum terbukti. Tandanya hilang setelah Claude mengembalikan ID anak.
 - Sesi yang terminalnya sudah ditutup ada di **Riwayat sesi** pada proyeknya.
 - Klik berkas pada Aktivitas tools untuk membukanya di editor. Editor mendukung UTF-8 sampai 1 MiB dan menolak menimpa berkas yang berubah di disk. Simpan sebelum menutup tab; tidak ada dialog konfirmasi.

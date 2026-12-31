@@ -2,7 +2,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, props, shared, spaces, theme } from "herdr";
-import { alert, brief, button, callKey, callState, callTime, clickable, clock, context, elapsed, ellipsis, engineName, entry, fg, follow, icon, localPath,
+import { alert, brief, button, callKey, callLabel, callState, callTime, clickable, clock, context, elapsed, ellipsis, engineName, entry, fg, follow, icon, localPath,
   openAgent, openFile, openLead, openManager, roleName, row, short, states, tone } from "./ui.js";
 
 export default class AgentDetail extends View {
@@ -22,7 +22,7 @@ export default class AgentDetail extends View {
     const state=callState(c),work=brief(data,c.run),lead=short(data.team.lead)+" · Orchestrator";
     const parent=c.parent&&c.parent!=="lead"?data.activity.find(a=>a.run===c.run&&a.agent===c.parent):null;
     const body=v_flex().id("agent-scroll").flex_1().min_h(0).overflow_y_scrollbar().p(24).gap(13);
-    body.child(fg(roleName(data,c.role),t.foreground,19,true)).child(fg(c.label||"Judul delegasi tidak terekam.",t.muted,13));
+    body.child(fg(roleName(data,c.role),t.foreground,19,true)).child(fg(callLabel(c,"Judul delegasi tidak terekam."),t.muted,13));
     body.child(h_flex().flex_wrap().gap(9).pb(6)
       .child(button("detail-lead","Buka terminal orchestrator",()=>{if(!openLead(space,data,c.run))alert("Terminal sesi ini sudah ditutup. Riwayatnya tetap tersedia di sidebar.");},{kind:"primary",glyph:"terminal"}))
       .child(button("detail-role","Edit profil role",()=>openManager(space,c.role),{glyph:"settings"})));

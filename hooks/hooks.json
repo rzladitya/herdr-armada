@@ -61,7 +61,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch",
+        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch|SendMessage",
         "hooks": [
           {
             "args": [
@@ -83,7 +83,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch",
+        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch|SendMessage",
         "hooks": [
           {
             "args": [

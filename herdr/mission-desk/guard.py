@@ -417,7 +417,27 @@ def web(text,root,limit):
     return None
 
 
-def check(event,catalog,root):
+def follow(role,target,catalog,crew):
+    """Continuing an agent keeps what it knows. Good for a maker who fixes its own work, wrong for a checker who must judge afresh.
+    crew(agent) gives (role, its card, the cards this session works on), or None. SendMessage can also reach other sessions; that stays shut."""
+    if role!="lead":
+        return "Hanya orchestrator yang melanjutkan agent. Kembalikan hasilmu ke pengirim tugas."
+    found=crew(target) if crew and isinstance(target,str) else None
+    if not found:
+        return "SendMessage hanya untuk melanjutkan engineer yang sudah dipanggil di sesi ini. Isi `to` dengan ID agent dari hasil panggilannya, atau panggil agent baru lewat tool Agent."
+    who,card,cards=found
+    who=who.split(":")[-1]
+    name=catalog["names"].get(who,who)
+    if catalog["writes"].get(who)!="project" or who in OWNERS.values():
+        return f"{name} selalu dipanggil baru, supaya penilaiannya tidak terbawa kesimpulan lama. Yang boleh dilanjutkan hanya peran yang mengubah berkas proyek. Pakai tool Agent."
+    if who in catalog.get("engines",{}):
+        return f"{name} berjalan lewat agent code lain, dan percakapannya tidak disimpan. Panggil baru lewat tool Agent."
+    if card not in (cards or [None]):
+        return f"{name} dipanggil untuk {card or 'tugas tanpa kartu'}, sedangkan yang sedang jalan {', '.join(cards) or 'tidak ada'}. Untuk pekerjaan lain, panggil agent baru lewat tool Agent."
+    return None
+
+
+def check(event,catalog,root,crew=None):
     """The reason to refuse one tool call, in words the agent can act on, or None."""
     role=str(event.get("agent_type") or "mission:lead").split(":")[-1]
     tool,args=event.get("tool_name"),event.get("tool_input")
@@ -431,6 +451,8 @@ def check(event,catalog,root):
         if not target.startswith("mission:") or target.split(":",1)[1] not in allowed:
             return (f"{target or 'Agent tanpa peran'} tidak boleh dipanggil dari mission:{role}. Pilih: "+", ".join("mission:"+a for a in allowed)) if allowed \
                 else "Peranmu tidak mendelegasikan. Kembalikan pertanyaan ke pengirim tugas."
+    elif tool=="SendMessage":
+        return follow(role,args.get("to"),catalog,crew)
     elif tool in ("Write","Edit","NotebookEdit"):
         return write(role,args.get("file_path") or args.get("notebook_path"),writes,cwd,root,catalog["names"])
     elif tool in ("Bash","PowerShell"):

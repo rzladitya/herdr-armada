@@ -39,6 +39,9 @@ def activity_schema(db):
     db.execute("""CREATE TABLE IF NOT EXISTS tool_events (
         project TEXT, run TEXT, agent TEXT, tool_id TEXT, tool TEXT, path TEXT,
         state TEXT, at INTEGER, PRIMARY KEY(project,run,agent,tool_id))""")
+    # A table of its own: sessions that opened with an older Armada still write to calls.
+    db.execute("""CREATE TABLE IF NOT EXISTS resumes (
+        project TEXT, run TEXT, agent TEXT, at INTEGER, PRIMARY KEY(project,run,agent))""")
 
 
 def session_schema(db):
@@ -96,6 +99,21 @@ def project_file(root, value):
     return path.as_posix()
 
 
+def crew(agent):
+    """(role, its card, the cards this session works on) for an agent this session called, or None."""
+    run_id,project,file=os.environ.get("MISSION_RUN"),os.environ.get("MISSION_PROJECT"),storage()/"work.sqlite3"
+    if not run_id or not project or not file.exists():
+        return None
+    key=os.path.normcase(str(Path(project).resolve(strict=True)))
+    db=sqlite3.connect(file,timeout=2)
+    try:
+        activity_schema(db)
+        found=db.execute("SELECT role,task FROM calls WHERE project=? AND run=? AND agent=? AND state<>'closed'",(key,run_id,agent)).fetchone()
+        return found and (*found,[r[0] for r in db.execute("SELECT id FROM assignments WHERE project=? AND run=?",(key,run_id))])
+    finally:
+        db.close()
+
+
 def record_tool(db,key,run_id,root,event,kind,now,denied=False):
     tool=event.get("tool_name")
     tool_id=event.get("tool_use_id")
@@ -126,6 +144,15 @@ def record_tool(db,key,run_id,root,event,kind,now,denied=False):
         else:
             db.execute("DELETE FROM dispatches WHERE project=? AND run=? AND tool=? AND verified=0",
                        (key,run_id,tool_id))
+    if tool=="SendMessage" and kind=="PostToolUse" and not denied:
+        # The newest dispatch names what the agent does now. A message that revived nobody changes nothing.
+        response=event.get("tool_response")
+        child=response.get("resumedAgentId") if isinstance(response,dict) else None
+        label=args.get("summary")
+        label=" ".join(label.split())[:120] if isinstance(label,str) else ""
+        found=db.execute("SELECT role FROM calls WHERE project=? AND run=? AND agent=?",(key,run_id,child)).fetchone() if valid_id(child) and label else None
+        if found:
+            db.execute("INSERT OR REPLACE INTO dispatches VALUES (?,?,?,?,'lead',?,?,1,?)",(key,run_id,tool_id,found[0],label,child,now))
     if not valid_id(agent) or not valid_role(role) or role=="mission:lead":
         return
     if tool not in ("Agent","Task","Read","Glob","Grep","Write","Edit","Bash","PowerShell","WebSearch","WebFetch"):
@@ -186,7 +213,11 @@ def record_hook(event,denied=False):
             tasks=db.execute("SELECT id FROM assignments WHERE project=? AND run=? LIMIT 2",
                              (key,run_id)).fetchall()
             task=tasks[0][0] if len(tasks)==1 else None
-            if kind=="SubagentStart":
+            if kind=="SubagentStart" and db.execute("""UPDATE calls SET ended=NULL, state='working'
+                              WHERE project=? AND run=? AND agent=? AND ended IS NOT NULL""",(key,run_id,agent)).rowcount:
+                # The same agent continues. It keeps its row, its caller and its card.
+                db.execute("INSERT OR REPLACE INTO resumes VALUES (?,?,?,?)",(key,run_id,agent,now))
+            elif kind=="SubagentStart":
                 db.execute("INSERT OR IGNORE INTO calls VALUES (?,?,?,?,?,?,NULL,'working')",
                            (key,run_id,agent,role,task,now))
                 # Start events have no caller ID. Link only an unambiguous pending dispatch,
@@ -207,7 +238,7 @@ def record_hook(event,denied=False):
             db.execute("""DELETE FROM calls WHERE rowid IN
                 (SELECT rowid FROM calls WHERE project=? AND ended IS NOT NULL
                  ORDER BY ended DESC LIMIT -1 OFFSET 150)""",(key,))
-            for table in ("tool_events","dispatches"):
+            for table in ("tool_events","dispatches","resumes"):
                 db.execute(f"""DELETE FROM {table} WHERE project=? AND agent IS NOT NULL AND NOT EXISTS
                           (SELECT 1 FROM calls c WHERE c.project={table}.project AND c.run={table}.run
                            AND c.agent={table}.agent)""",(key,))
@@ -228,6 +259,10 @@ def read_snapshot(db,key,out):
                     (key,call["run"],call["agent"])).fetchone()
                 if dispatch:
                     call.update(parent=dispatch[0],label=dispatch[1],verified=bool(dispatch[2]))
+            if "resumes" in tables:
+                again=db.execute("SELECT at FROM resumes WHERE project=? AND run=? AND agent=?",(key,call["run"],call["agent"])).fetchone()
+                if again:
+                    call["resumed"]=again[0]
             if "tool_events" in tables:
                 call["tools"]=[dict(zip(("tool","path","state","at"),r)) for r in db.execute(
                     """SELECT tool,path,state,at FROM tool_events WHERE project=? AND run=? AND agent=?
@@ -512,9 +547,11 @@ def run(a):
                 db.execute("INSERT OR REPLACE INTO cards VALUES (?,?,?)",(key,a.id,snapshot))
                 db.execute("INSERT INTO events VALUES (?,?,?,?)",(key,a.id,a.cmd,snapshot))
                 activity_schema(db)
-                db.execute("DELETE FROM assignments WHERE project=? AND id=?",(key,a.id))
-                if a.cmd=="start" and os.getenv("MISSION_RUN"):
-                    db.execute("INSERT INTO assignments VALUES (?,?,?)",(key,a.id,os.environ["MISSION_RUN"]))
+                # A card belongs to the session that works on it for as long as it is active.
+                if card['stage']!='active':
+                    db.execute("DELETE FROM assignments WHERE project=? AND id=?",(key,a.id))
+                elif os.getenv("MISSION_RUN"):
+                    db.execute("INSERT OR REPLACE INTO assignments VALUES (?,?,?)",(key,a.id,os.environ["MISSION_RUN"]))
                 out['changed']=card
             cards=[json.loads(r[0]) for r in db.execute("SELECT card FROM cards WHERE project=? ORDER BY rowid DESC",(key,))]
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pulls'").fetchone():
@@ -533,7 +570,7 @@ def hook(argv):
         event=json.loads(sys.stdin.buffer.read(16*1024*1024))
         if argv:
             catalog=json.loads(Path(argv[0]).read_text(encoding="utf-8"))
-            reason=sibling("guard").check(event,catalog,os.environ.get("MISSION_PROJECT") or event["cwd"])
+            reason=sibling("guard").check(event,catalog,os.environ.get("MISSION_PROJECT") or event["cwd"],crew)
             if catalog.get("engines") and not reason:
                 changed,reason=sibling("engines").handover(event,dict(catalog,folder=str(Path(argv[0]).parent)))
     except Exception as exc:

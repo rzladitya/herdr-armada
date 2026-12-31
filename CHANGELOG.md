@@ -2,6 +2,15 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.3.0] - 2027-01-01
+
+### Added
+- Atlas can continue the engineer that wrote the code when a check finds something to fix, or when that engineer stopped early. The engineer keeps what it already knows. Reviewers, testers, security and designers always start fresh, and the guard enforces this: only roles that may change project files, in the same session, on the same card. Messages to any other Claude session are refused.
+- Activity shows a continued agent as working again (**Dilanjutkan**), with its new task and its time counted from there.
+
+### Fixed
+- A card lost its link to the session after its first command, such as moving to the next phase. The sidebar and Activity then said **Belum ada kartu tugas**, and calls were not recorded under the card. The link now lasts while the card is active.
+
 ## [3.2.0] - 2027-01-01
 
 ### Added
