@@ -1,0 +1,35 @@
+{
+  "place": "none",
+  "title": "Mission Desk",
+  "palette": [
+    {
+      "title": "Armada",
+      "command": "layout.switch",
+      "args": {
+        "name": "armada"
+      },
+      "words": "terminal agent activity projects kanban mission control"
+    },
+    {
+      "title": "Agent Manager",
+      "command": "tab.new",
+      "args": {
+        "name": "Agent Manager",
+        "mod": "mission-manager"
+      },
+      "words": "role prompt profil model tools orchestrator"
+    },
+    {
+      "title": "Kanban Board di tab baru",
+      "command": "tab.new",
+      "args": {
+        "name": "Kanban Board",
+        "mod": "mission-desk",
+        "props": {
+          "mode": "board"
+        }
+      },
+      "words": "tugas inbox approval"
+    }
+  ]
+}

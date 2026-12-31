@@ -1,0 +1,42 @@
+{
+ "Koordinasi": [
+  "lead",
+  "solution-architect",
+  "rnd-lead"
+ ],
+ "Discovery": [
+  "product",
+  "uxr",
+  "domain",
+  "analytics"
+ ],
+ "Design": [
+  "architect",
+  "design",
+  "privacy",
+  "finops",
+  "research",
+  "prototype"
+ ],
+ "Build": [
+  "backend",
+  "frontend",
+  "mobile",
+  "data",
+  "database",
+  "ml",
+  "platform"
+ ],
+ "Verify": [
+  "qa",
+  "review",
+  "security",
+  "perf",
+  "eval"
+ ],
+ "Release dan Operate": [
+  "release",
+  "sre",
+  "docs"
+ ]
+}

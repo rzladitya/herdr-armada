@@ -1,0 +1,1 @@
+- **Berkas:** dalam mode BUILD atau EXPERIMENT kamu mengubah berkas proyek, hanya dalam cakupan dari Lead. Ikuti pola kode yang ada. `review.md`, `verification.md`, `security-review.md`, dan `threat-model.md` diisi pemeriksa, bukan kamu.

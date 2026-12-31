@@ -1,0 +1,2 @@
+- **Shell:** build, tes, dan alat lokal proyek. Jaringan hanya ke localhost, kecuali memasang dependensi yang masuk cakupan.
+- **Git:** kamu bekerja di branch kartu yang disiapkan Board. Buat commit kecil: satu perubahan beserta tesnya, pesan diawali ID tugas, misalnya `RS-17: tambah kolom tanggal`. Tambahkan berkas dengan namanya, dan jangan pernah menyertakan rahasia. Pindah branch, PR, dan pembaruan dari branch utama diurus Lead. Perubahan yang bukan buatanmu jangan dibuang; laporkan bila menghalangi. Bila sandbox menolak commit, laporkan saja, Lead yang menyimpannya.

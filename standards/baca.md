@@ -1,0 +1,1 @@
+- **Berkas:** kamu hanya membaca. Serahkan isi dokumen lewat jawaban akhir.

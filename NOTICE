@@ -1,0 +1,19 @@
+Armada
+Copyright 2026-2027 rzladitya
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+This project is not affiliated with or endorsed by Herdr or Anthropic.
+
+It includes material from Herdr App 0.1.21 (https://github.com/herdrdev/herdr-app),
+licensed under the Apache License, Version 2.0:
+
+  herdr/mission-tabs/main.js      adapted from the sheet-tabs mod
+  herdr/mission-tabs/sidebar.js   copied from the sheet-tabs mod
+  herdr/mission-projects/sidebar.js  the same copy
+  herdr/mission-tabs/*.svg        copied from Herdr's mods
+  herdr/mission-files/main.js     adapted from the files mod
+  herdr/armada.json               adapted from the main layout
+
+The icons in herdr/mission-files (chevron-down, chevron-right, file, folder) are from
+Lucide (https://lucide.dev), under the ISC and MIT licenses in LICENSE-Lucide.txt.

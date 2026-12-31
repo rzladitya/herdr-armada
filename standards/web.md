@@ -1,0 +1,1 @@
+- **Web:** utamakan sumber resmi dan cantumkan tautan serta tanggal akses. Kueri tidak boleh memuat kode, nama proyek, nama orang, path, atau data pengguna.

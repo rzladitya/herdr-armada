@@ -1,0 +1,380 @@
+{
+  "id": "root",
+  "type": "column",
+  "options": {
+    "sidebar_button": {
+      "kind": "choice",
+      "label": "Sidebar button",
+      "description": "What clicking the sidebar button does.",
+      "default": "rail",
+      "choices": [
+        {
+          "value": "rail",
+          "label": "Fold to rail"
+        },
+        {
+          "value": "hide",
+          "label": "Hide"
+        }
+      ]
+    },
+    "space_marks": {
+      "kind": "choice",
+      "label": "Space marks",
+      "description": "How spaces are marked in the sidebar.",
+      "default": "letter",
+      "choices": [
+        {
+          "value": "color",
+          "label": "Color"
+        },
+        {
+          "value": "letter",
+          "label": "Letter"
+        }
+      ]
+    },
+    "helpers": {
+      "kind": "choice",
+      "label": "Helpers",
+      "description": "How an agent's helpers start in the agents list. Your own folds are kept.",
+      "default": "show",
+      "choices": [
+        {
+          "value": "show",
+          "label": "Show"
+        },
+        {
+          "value": "folded",
+          "label": "Folded"
+        }
+      ]
+    }
+  },
+  "preview": "layouts/armada.svg",
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "background": "chrome",
+  "terminal_padding": [
+    12,
+    18
+  ],
+  "title": "Armada",
+  "cloned_from": {
+    "name": "main",
+    "version": "0.1.21"
+  },
+  "theme": "graphite",
+  "terminal_line_height": 1.12,
+  "font_size": 14,
+  "colors": {
+    "background": "#101113",
+    "canvas": "#151619",
+    "chrome": "#18191c",
+    "surface": "#1d1f23",
+    "raised": "#25272b",
+    "hover": "#2b2e33",
+    "selected": "#2a2c31",
+    "input": "#3d4148",
+    "border": "#303237",
+    "foreground": "#e9eaec",
+    "muted": "#a2a5af",
+    "dim": "#777b86",
+    "accent": "#f7a66f",
+    "blocked": "#e9c17a",
+    "working": "#8dc5fb",
+    "done": "#89d5a4",
+    "idle": "#6d717b",
+    "accent_foreground": "#201208",
+    "popover": "#1d1f23",
+    "ansi1": "#f3a1a0"
+  },
+  "divider": {
+    "width": 1,
+    "color": "border",
+    "hover": "accent",
+    "active": "accent"
+  },
+  "resizable": false,
+  "children": [
+    {
+      "id": "mission-body",
+      "type": "row",
+      "resizable": false,
+      "children": [
+        {
+          "id": "sidebar",
+          "type": "column",
+          "size": {
+            "px": 258
+          },
+          "min": 44,
+          "max": 480,
+          "resizable": false,
+          "children": [
+            {
+              "id": "sidebar-top",
+              "type": "block",
+              "size": {
+                "px": 46
+              },
+              "window_drag": true,
+              "content": {
+                "mod": "mission-projects",
+                "props": {
+                  "part": "top"
+                }
+              }
+            },
+            {
+              "id": "spaces",
+              "type": "block",
+              "content": {
+                "mod": "mission-projects",
+                "props": {
+                  "part": "tree"
+                }
+              }
+            },
+            {
+              "id": "sidebar-footer",
+              "type": "block",
+              "size": {
+                "px": 32
+              },
+              "content": {
+                "mod": "sheet-side",
+                "props": {
+                  "part": "foot"
+                }
+              }
+            }
+          ],
+          "background": "canvas"
+        },
+        {
+          "id": "work",
+          "type": "column",
+          "resizable": false,
+          "children": [
+            {
+              "id": "tabs",
+              "type": "block",
+              "size": {
+                "px": 46
+              },
+              "window_drag": true,
+              "content": {
+                "mod": "mission-tabs"
+              }
+            },
+            {
+              "id": "work-body",
+              "type": "row",
+              "resizable": false,
+              "children": [
+                {
+                  "id": "sheet-left-margin",
+                  "type": "row",
+                  "size": {
+                    "px": 8
+                  },
+                  "hidden": true,
+                  "children": []
+                },
+                {
+                  "id": "mission-stage",
+                  "type": "stack",
+                  "active": "mission-empty",
+                  "children": [
+                    {
+                      "id": "sheet",
+                      "type": "row",
+                      "background": "background",
+                      "children": [
+                        {
+                          "id": "mission-center",
+                          "type": "column",
+                          "divider": {
+                            "width": 1,
+                            "color": "border",
+                            "hover": "accent",
+                            "active": "accent"
+                          },
+                          "children": [
+                            {
+                              "id": "main",
+                              "type": "block",
+                              "background": "border",
+                              "content": {
+                                "tab": "active",
+                                "pane": {
+                                  "gap": 1,
+                                  "background": "background",
+                                  "border": {
+                                    "width": 1,
+                                    "color": "background"
+                                  },
+                                  "focus": {
+                                    "width": 1,
+                                    "color": "accent"
+                                  },
+                                  "focus_lone": false,
+                                  "veil": 0.15,
+                                  "lone": true,
+                                  "header": {
+                                    "content": {
+                                      "mod": "mission-pane"
+                                    },
+                                    "height": 42
+                                  }
+                                }
+                              },
+                              "min": 140,
+                              "size": {
+                                "weight": 6.5
+                              }
+                            },
+                            {
+                              "id": "mission-bottom",
+                              "type": "row",
+                              "size": {
+                                "weight": 3.5
+                              },
+                              "min": 130,
+                              "divider": {
+                                "width": 1,
+                                "color": "border",
+                                "hover": "accent",
+                                "active": "accent"
+                              },
+                              "children": [
+                                {
+                                  "id": "activity",
+                                  "type": "block",
+                                  "size": {
+                                    "weight": 4.8
+                                  },
+                                  "min": 240,
+                                  "content": {
+                                    "mod": "mission-desk",
+                                    "props": {
+                                      "mode": "activity"
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "kanban",
+                                  "type": "block",
+                                  "size": {
+                                    "weight": 5.2
+                                  },
+                                  "min": 260,
+                                  "content": {
+                                    "mod": "mission-desk",
+                                    "props": {
+                                      "mode": "board"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "panel",
+                          "type": "column",
+                          "hidden": false,
+                          "size": {
+                            "px": 292
+                          },
+                          "min": 220,
+                          "max": 900,
+                          "children": [
+                            {
+                              "id": "panel-body",
+                              "type": "stack",
+                              "active": "files",
+                              "children": [
+                                {
+                                  "id": "files",
+                                  "type": "block",
+                                  "content": {
+                                    "mod": "mission-files",
+                                    "props": {
+                                      "bare": true
+                                    }
+                                  }
+                                },
+                                {
+                                  "id": "changes",
+                                  "type": "block",
+                                  "content": {
+                                    "mod": "changes",
+                                    "props": {
+                                      "bare": true
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ],
+                          "padding": [
+                            1,
+                            0
+                          ],
+                          "background": "canvas"
+                        }
+                      ],
+                      "divider": {
+                        "width": 1,
+                        "color": "border",
+                        "hover": "accent",
+                        "active": "accent"
+                      }
+                    },
+                    {
+                      "id": "mission-empty",
+                      "type": "block",
+                      "background": "background",
+                      "content": {
+                        "mod": "mission-projects",
+                        "props": {
+                          "part": "empty"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "id": "sheet-right-margin",
+                  "type": "row",
+                  "size": {
+                    "px": 1
+                  },
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mission-status",
+      "type": "block",
+      "size": {
+        "px": 26
+      },
+      "content": {
+        "mod": "mission-projects",
+        "props": {
+          "part": "status"
+        }
+      }
+    }
+  ]
+}

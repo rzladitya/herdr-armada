@@ -1,0 +1,126 @@
+{
+  "hooks": {
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "-3",
+              "-I",
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/herdr/mission-desk/board.py",
+              "--hook"
+            ],
+            "command": "py",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "-3",
+              "-I",
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/herdr/mission-desk/board.py",
+              "--hook"
+            ],
+            "command": "py",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mission:[a-z0-9-]+$"
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "args": [
+              "-3",
+              "-I",
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/herdr/mission-desk/board.py",
+              "--hook"
+            ],
+            "command": "py",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "^mission:[a-z0-9-]+$"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch",
+        "hooks": [
+          {
+            "args": [
+              "-3",
+              "-I",
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/herdr/mission-desk/board.py",
+              "--hook",
+              "${CLAUDE_PLUGIN_ROOT}/catalog.json"
+            ],
+            "command": "py",
+            "timeout": 20,
+            "type": "command",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch",
+        "hooks": [
+          {
+            "args": [
+              "-3",
+              "-I",
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/herdr/mission-desk/board.py",
+              "--hook"
+            ],
+            "command": "py",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Agent|Task|Read|Glob|Grep|Write|Edit|NotebookEdit|Bash|PowerShell|WebSearch|WebFetch",
+        "hooks": [
+          {
+            "args": [
+              "-3",
+              "-I",
+              "-X",
+              "utf8",
+              "${CLAUDE_PLUGIN_ROOT}/herdr/mission-desk/board.py",
+              "--hook"
+            ],
+            "command": "py",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "description": "Armada - penjaga tindakan, metadata delegasi, pekerjaan dan aktivitas lokal"
+}

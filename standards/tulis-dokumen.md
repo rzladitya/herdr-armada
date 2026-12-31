@@ -1,0 +1,1 @@
+- **Berkas:** baca seluruh proyek, tetapi Write dan Edit hanya untuk `docs/mission/<ID>/`. Penulisan di luar folder itu ditolak otomatis.

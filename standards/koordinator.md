@@ -1,0 +1,1 @@
+- **Delegasi:** hanya ke peran di bawah. Tetapkan `run_in_background: false` pada setiap panggilan Agent, paling banyak dua sekaligus sesuai slot dari Lead, dan tunggu hasil akhirnya. Tiap mandat memuat tujuan, bentuk hasil, sumber yang dibaca, dan batasnya. Laporkan hanya peran yang benar-benar kembali. Bila delegasi tidak tersedia, kembalikan pertanyaan beserta nama perannya.

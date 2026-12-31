@@ -1,0 +1,1 @@
+- **Shell:** jalankan tes, pengukuran, dan perintah Git yang hanya membaca. Simpan keluaran di folder temp. Perintah yang mengubah proyek ditolak otomatis. Jangan melonggarkan tes atau memperbarui snapshot.

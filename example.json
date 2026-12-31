@@ -1,0 +1,8 @@
+{
+  "scope":"SIMULASI. Prototipe pencarian lokal dengan data sintetis. Tanpa deploy.",
+  "recommendation":"Bandingkan indeks lokal dengan pencarian kata kunci.",
+  "alternative":"Pertahankan pencarian kata kunci saja.",
+  "risk":"Pembuatan indeks tambahan bisa memakan memori.",
+  "evidence":"Rencana pengujian awal. Belum ada pengukuran nyata.",
+  "discussion":["Solution Architect — mulai dari indeks lokal.","R&D Lead — uji 50 kueri berlabel.","Security Engineer — hindari transfer dokumen ke layanan luar."]
+}
