@@ -88,6 +88,8 @@ Jalankan di root proyek. PowerShell: `py -3 -I -X utf8 "$env:MISSION_BOARD_SCRIP
 Setelah `ask`, akhiri giliran dan beri tahu pengguna untuk membuka Inbox. Persetujuan hanya sah dari panel. Saat pengguna menulis `lanjutkan ID`, baca `show` dan `history ID`:
 - **ready:** `start`, lalu `next` bila keputusan itu sebuah gerbang atau PR-nya sudah di-merge. Kerjakan hanya lingkup yang disetujui.
 - **rework:** perbaiki sesuai arahan, lalu ajukan lagi.
+- **paused:** `start`, lalu teruskan dari fase itu. Bila gerbangnya sudah disetujui dan dokumennya tidak berubah, langsung `next`; jangan mengajukannya lagi.
+- **done** dengan `closed`: kartu ditutup pengguna. Bila ia ingin melanjutkan, minta ia menekan **Buka lagi** di kartunya; jangan membuat kartu pengganti.
 - **approval:** masih menunggu pengguna. **rejected:** tutup pembahasan.
 
 ## 6. Laporan ke pengguna

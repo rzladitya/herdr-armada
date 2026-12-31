@@ -8,7 +8,7 @@ import { brief, callKey, callState, callTime, callsOf, clickable, clock, context
 const LANES=[["Backlog",["backlog","ready","rework","paused"],"idle"],["In Progress",["active"],"working"],
   ["Approval",["approval"],"blocked"],["Done",["done","rejected"],"done"]];
 // Events that leave a card in the same lane, so its stage would not say what happened.
-const EVENTS={triage:"Ukuran ditetapkan",next:"Pindah fase",back:"Kembali ke fase sebelumnya",diff:"Diff diambil",close:"Ditutup pengguna",
+const EVENTS={triage:"Ukuran ditetapkan",next:"Pindah fase",back:"Kembali ke fase sebelumnya",diff:"Diff diambil",close:"Ditutup pengguna",reopen:"Dibuka lagi oleh pengguna",
   branch:"Branch diaktifkan",commit:"Perubahan di-commit",sync:"Branch utama digabungkan ke branch kartu",pr:"PR diajukan",publish:"PR dikirim ke GitHub",merge:"PR di-merge"};
 const PAGES=[["activity","Activity","layers"],["map","Mission Map","git-compare"],["logs","Logs","file-text"]];
 

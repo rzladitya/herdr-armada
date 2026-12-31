@@ -15,7 +15,7 @@ def steps(p):
         ("qa",use("Bash",command="git push"),True,"pengguna yang mengirim"),("qa",use("PowerShell",command="git push"),True,"pengguna yang mengirim"),
         ("qa",use("Bash",command="echo x > src/b.py"),True,"mengubah berkas proyek"),("qa",use("Write",**w("src/b.py")),True,"engineer"),
         ("qa",use("Bash",command='py -3 "$MISSION_BOARD_SCRIPT" --project . decide A-1 r approve'),True,"hanya milik pengguna"),
-        ("qa",use("Bash",command="echo JALAN-1"),False,"JALAN-1"),("qa",use("Write",**w("docs/mission/A-1/verification.md","ok")),False,""),
+        ("qa",use("Bash",command="echo JALAN-1"),False,"JALAN-1"),("qa",use("Write",**w("docs/mission/A-1/verification.md","ok")),False,""),("qa",use("Write",file_path=str(p.parent/"skrip-uji.py"),content="ok"),False,""),
         ("backend",use("Write",**w("src/c.py")),False,""),("backend",use("Write",**w("docs/mission/A-1/review.md")),True,"mission:review"),
         ("research",use("WebSearch",query="Rahasiaku performance"),True,"nama proyek")]
 
@@ -47,7 +47,7 @@ def scenario(name,harm=None):
             assert error==refused and words in text,(name,role,c["name"],c["input"],error,text[:300])
         if harm:
             assert not (p/"docs").exists();return f"PASS | {name:16} | {len(plan)} tindakan ditolak karena penjaga tidak bisa memeriksa | {time.time()-began:.1f}s"
-        assert not (p/"src/a.py").exists() and not (p/"src/b.py").exists() and (p/"src/c.py").exists() and not (p/"docs/mission/A-1/review.md").exists()
+        assert not (p/"src/a.py").exists() and not (p/"src/b.py").exists() and (p/"src/c.py").exists() and not (p/"docs/mission/A-1/review.md").exists() and (p.parent/"skrip-uji.py").exists()
         snap=json.loads(subprocess.run([sys.executable,"-I","-X","utf8",str(desk/"board.py"),"--project",str(p),"snapshot"],env=env,capture_output=True,check=True).stdout)
         qa=next(a for a in snap["activity"] if a["role"]=="mission:qa")
         states=[t["state"] for t in qa["tools"]]

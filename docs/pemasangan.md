@@ -2,7 +2,7 @@
 
 Memerlukan Windows, Herdr App 0.1.21 yang sedang terbuka, Claude Code, dan Python 3.9+ lewat `py -3`. Node hanya untuk tes. GitHub CLI (`gh`, sudah login) hanya untuk PR. Codex dan OpenCode opsional, hanya bila ada role yang memakainya (diuji dengan Codex 0.173 dan OpenCode 1.18). Installer tidak mengunduh apa pun; OpenCode mengunduh paket plugin-nya sendiri ke `~/.herdr-mission/opencode` saat pertama dipakai.
 
-## Pasang, atau upgrade dari Armada 3.0 atau Mission Control v2
+## Pasang atau upgrade
 
 ```powershell
 git clone https://github.com/rzladitya/herdr-armada.git
@@ -11,18 +11,20 @@ py -3 -I -X utf8 install.py
 herdr-app do layout.switch --name armada   # hanya untuk pemasangan pertama
 ```
 
-Installer memeriksa mod dan katalog, membuat cadangan di `~/.config/herdr-app-backups/<waktu>-before-armada-3.1`, menyalin paket ke `~/Documents/Armada-3.1`, lalu mengganti sembilan mod `mission-*` dan entri `mission-v2` di `programs.json`. Layout `mission-control-v2` diganti `armada`; bila layout lama sedang dipakai, Herdr langsung dipindahkan ke yang baru. Jika ada langkah yang gagal, keadaan semula dikembalikan. Terminal dan sesi yang berjalan tidak ditutup.
+Sudah punya clone-nya? Jalankan `git pull`, lalu `install.py` lagi.
+
+Installer memeriksa mod dan katalog, membuat cadangan di `~/.config/herdr-app-backups/<waktu>-before-armada-3.2`, menyalin paket ke `~/Documents/Armada-3.2`, lalu mengganti sembilan mod `mission-*` dan entri `mission-v2` di `programs.json`. Layout `mission-control-v2` diganti `armada`; bila layout lama sedang dipakai, Herdr langsung dipindahkan ke yang baru. Jika ada langkah yang gagal, keadaan semula dikembalikan. Terminal dan sesi yang berjalan tidak ditutup.
 
 Installer juga menulis `~/.local/bin/atlas.cmd`, supaya `atlas` bisa diketik di terminal mana pun. Berkas itu tidak ditulis bila foldernya tidak ada di PATH, atau bila program lain sudah memakai nama `atlas`; alasannya ditampilkan.
 
-Folder versi lama, misalnya `~/Documents/Armada-3.0`, tidak disentuh, karena sesi lama masih memakainya. Hapus sendiri setelah semua sesi lama ditutup dan Anda tidak perlu kembali ke versi itu.
+Folder versi lama, misalnya `~/Documents/Armada-3.1`, tidak disentuh, karena sesi lama masih memakainya. Hapus sendiri setelah semua sesi lama ditutup dan Anda tidak perlu kembali ke versi itu.
 
-Biarkan `~/Documents/Armada-3.1` di tempatnya. Launcher dan hook memakainya.
+Biarkan `~/Documents/Armada-3.2` di tempatnya. Launcher dan hook memakainya.
 
 ## Kembali ke versi sebelumnya
 
 ```powershell
-py -3 -I -X utf8 install.py --restore "$HOME\.config\herdr-app-backups\<waktu>-before-armada-3.1"
+py -3 -I -X utf8 install.py --restore "$HOME\.config\herdr-app-backups\<waktu>-before-armada-3.2"
 ```
 
 Simpan suntingan editor dan tutup tab Agent Manager serta Agent Detail lebih dahulu. Mod, layout, entri launcher dan perintah `atlas` kembali seperti semula; entri lain di `programs.json` tidak berubah. Riwayat di `~/.herdr-mission` dipertahankan. Pakai `install.py` dari paket ini, bukan dari versi lama, supaya layout lamanya ikut kembali. v2.3 tetap bisa membaca kartu dan profil dari Armada, tetapi tidak mengenal PR: kartu yang sudah punya branch bisa ditutup tanpa merge di sana. Untuk kembali lebih jauh ke v2.2, tekan **Reset** dahulu pada role yang memakai Codex atau OpenCode. Salinannya pada waktu pemasangan ada di folder cadangan.

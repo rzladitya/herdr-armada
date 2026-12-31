@@ -321,7 +321,7 @@ def arguments():
                     'start':('id','rev','owner'), 'ask':('id','rev','proposal'),
                     'decide':('id','rev','choice'), 'finish':('id','rev','evidence'),
                     'pause':('id','rev','note'), 'triage':('id','rev','size'), 'next':('id','rev'),
-                    'back':('id','rev','phase','note'), 'diff':('id','rev'), 'close':('id','rev','note'),
+                    'back':('id','rev','phase','note'), 'diff':('id','rev'), 'close':('id','rev','note'), 'reopen':('id','rev'),
                     'branch':('id','rev'), 'commit':('id','rev','message'), 'sync':('id','rev'), 'pr':('id','rev','proposal'),
                     'publish':('id','rev'), 'refresh':('id',), 'merge':('id','rev')}.items():
         cmd = sp.add_parser(k)
@@ -336,7 +336,7 @@ def arguments():
 
 ALLOWED={'start':('backlog','rework','ready','paused'),'ask':('active',),'decide':('approval',),'finish':('active',),'pause':('active',),
     'triage':('backlog','active','ready','rework','paused'),'next':('active',),'back':('active',),'diff':('active',),
-    'close':('backlog','active','approval','ready','rework','paused'),
+    'close':('backlog','active','approval','ready','rework','paused'),'reopen':('done',),
     'branch':('active',),'commit':('active',),'sync':('active',),'pr':('active',),'publish':('approval',),'merge':('active','ready','paused')}
 
 
@@ -374,6 +374,11 @@ def change(a,root,card,now):
         card.update(stage='done',note=clean(a.evidence,600))
     elif a.cmd=='close':
         card.update(stage='done',note=clean(a.note,600),closed='pengguna')
+    elif a.cmd=='reopen':
+        # Phase, decisions and evidence are still on the card. Whether they still hold is checked by next, as always.
+        if not card.pop('closed',None):
+            raise ValueError('Tugas ini selesai lewat alurnya, bukan ditutup lebih awal. Buat tugas baru untuk lanjutannya.')
+        card.update(stage='paused',note='')
     elif a.cmd=='pause':
         card.update(stage='paused',note=clean(a.note,600))
     elif a.cmd=='triage':

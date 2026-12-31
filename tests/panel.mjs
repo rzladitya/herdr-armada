@@ -240,6 +240,10 @@ async function dialogs(){
   assert.match(await d.click("decide-approve"),/Versi berubah/);assert.equal(card().stage,"rework");
   const rev=cli(p,"start","RS-17",card().rev,"Atlas").changed.rev;cli(p,"ask","RS-17",rev,join(base,"example.json"));stale();
   d=await open("mission-dialog",{view:"inbox",id:"RS-17"});await d.click("decide-approve");assert.equal(card().stage,"ready");assert.equal(card().choice,"approve");
+  // An approved card says how the work goes on. A button that only sets a status led people to the one that closes the card.
+  stale();d=await open("mission-dialog",{view:"card",id:"RS-17"});assert.match(d.draw(),/Untuk melanjutkan, tulis "lanjutkan RS-17" ke Atlas\./);assert.deepEqual(d.ids().filter(x=>x.startsWith("card-")),[]);
+  // A task that was never sized is not finished either.
+  cli(p,"start","RS-17",card().rev,"Atlas");stale();d=await open("mission-dialog",{view:"card",id:"RS-17"});d.v.note.set_value("approve");assert.match(await d.click("card-finish"),/Fase Triage belum tuntas/);assert.equal(card().stage,"active");
   d=await open("mission-dialog",{view:"session",space:"s1"});assert.equal(d.v.name.value(),"Atlas · New mission");
   d.v.name.set_value("  ");assert.match(await d.click("session-go"),/Isi nama sesi/);
   d.v.name.set_value("Atlas · Ekspor laporan");await d.click("session-go");
@@ -269,8 +273,16 @@ async function phases(){
   go("start","Atlas");go("next");assert.match(await see(),/Design · L/);
   const logs=await open("mission-desk",{mode:"logs"});assert.match(logs.draw(),/Ekspor CSV · Pindah fase/);assert.match(logs.draw(),/Ekspor CSV · Ukuran ditetapkan/);
   // Only the person can close a card early.
-  d=await open("mission-dialog",{view:"card",id:"RS-1"});assert.match(d.draw(),/atas keputusan Anda, walau fasenya belum tuntas/);
-  d.v.note.set_value("Dibatalkan, cukup sampai desain");await d.click("card-finish");c=cli(p,"show").cards[0];assert.deepEqual([c.stage,c.closed],["done","pengguna"]);
+  d=await open("mission-dialog",{view:"card",id:"RS-1"});assert.match(d.draw(),/Untuk melanjutkan pekerjaan, tulis "lanjutkan RS-1" ke Atlas\.[\s\S]*Tutup tugas/);
+  const now=()=>c=cli(p,"show").cards[0];
+  d.v.note.set_value("approve");assert.match(await d.click("card-finish"),/Fase Design belum tuntas[\s\S]*Tekan sekali lagi untuk menutup RS-1\.[\s\S]*Ya, tutup RS-1/);assert.equal(now().stage,"active");
+  // Another button takes the question back, and so does a new dialog.
+  await d.click("card-pause");assert.equal(now().stage,"paused");assert.match(d.draw(),/Untuk melanjutkan, tulis "lanjutkan RS-1"/);await d.click("card-start");assert.match(d.draw(),/\nTutup tugas/);
+  d=await open("mission-dialog",{view:"card",id:"RS-1"});d.v.note.set_value("Dibatalkan, cukup sampai desain");await d.click("card-finish");await d.click("card-finish");assert.deepEqual([now().stage,c.closed],["done","pengguna"]);
+  // Closed by mistake: the person opens it again and the decision still counts.
+  await see();d=await open("mission-dialog",{view:"card",id:"RS-1"});assert.match(d.draw(),/Ditutup oleh Anda/);assert.deepEqual(d.ids().filter(x=>x.startsWith("card-")),["card-reopen"]);
+  await d.click("card-reopen");assert.deepEqual([now().stage,c.closed,c.phase,Object.keys(c.gates)],["paused",undefined,"design",["G1"]]);assert.match(H.notes.at(-1).body,/RS-1 dibuka lagi\. Untuk melanjutkan, tulis "lanjutkan RS-1" ke Atlas/);
+  await see();assert.match(logs.draw(),/Ekspor CSV · Dibuka lagi oleh pengguna/);
   // A refused tool call says so instead of looking busy forever.
   const life=k=>hook(p,"r1",{hook_event_name:k,agent_id:"q",agent_type:"mission:qa"});life("SubagentStart");
   const catalog=home+"/catalog.json";writeFileSync(catalog,JSON.stringify({names:{qa:"QA"},writes:{qa:"docs"},delegates:{}}));
@@ -299,6 +311,10 @@ async function pull(){
   github({checks:[{name:"tes",status:"COMPLETED",conclusion:"FAILURE"}]});await d.click("pr-refresh");assert.match(d.draw(),/CI gagal: tes[\s\S]*PR #7 · CI gagal[\s\S]*gagal: tes/);
   github({checks:[{name:"tes",status:"COMPLETED",conclusion:"SUCCESS"}]});const real=Date.now;Date.now=()=>real()+301000;await settle();await settle();Date.now=real;assert.match(board.draw(),/Inbox 1[\s\S]*In Progress\n0\nApproval\n1\nRS-1\nMerge · S[\s\S]*PR #7 · CI lulus/);
   assert((await open("mission-dialog",{view:"inbox"})).ids().includes("pr-merge"),"a pull request that is ready waits in the Inbox");
+  // Closing and merging each ask for their own second press.
+  cli(p,"start","RS-1",cli(p,"show").cards[0].rev,"Atlas");const {stale}=await import(pathToFileURL(home+"/mods/mission-desk/ui.js"));stale();
+  d=await open("mission-dialog",{view:"card",id:"RS-1"});d.v.note.set_value("x");assert.match(await d.click("card-finish"),/Merge PR\n[\s\S]*Ya, tutup RS-1/);
+  assert.match(await d.click("pr-merge"),/Ya, merge ke main\n[\s\S]*Tutup tugas/);assert.equal(prs()[0].state,"OPEN");assert.equal(cli(p,"show").cards[0].stage,"active");d=await open("mission-dialog",{view:"card",id:"RS-1"});
   // Merging takes a second press, and a failure is told instead of hidden.
   assert(!d.draw().includes("Ya, merge"));await d.click("pr-merge");assert.match(d.draw(),/Ya, merge ke main/);assert.equal(prs()[0].state,"OPEN");
   github({fail:"merge"});assert.match(await d.click("pr-merge"),/HTTP 502/);assert.equal(prs()[0].state,"OPEN");github({fail:""});

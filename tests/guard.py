@@ -83,7 +83,7 @@ with tempfile.TemporaryDirectory(prefix="Nusantara é ") as td:
     sh("tolak","backend","git reset --hard","if (1) { git stash }",tool="PowerShell")
     # Only the person sends and merges, whoever asks and whatever the spelling.
     for role in ("lead","backend","qa"):
-        sh("tolak",role,'py -3 -I -X utf8 "$MISSION_BOARD_SCRIPT" --project . publish RS-1 rev','py -3 "$MISSION_BOARD_SCRIPT" --project . merge RS-1 rev',"py board.py merge RS-1 r","py -3 -c 'import repo' C:/p/herdr/mission-desk/repo.py")
+        sh("tolak",role,'py -3 -I -X utf8 "$MISSION_BOARD_SCRIPT" --project . publish RS-1 rev','py -3 "$MISSION_BOARD_SCRIPT" --project . merge RS-1 rev','py -3 "$MISSION_BOARD_SCRIPT" --project . reopen RS-1 rev',"py board.py merge RS-1 r","py -3 -c 'import repo' C:/p/herdr/mission-desk/repo.py")
         sh("boleh",role,'py -3 "$MISSION_BOARD_SCRIPT" --project . pr RS-1 rev docs/mission/RS-1/proposal-pr.json','py -3 "$MISSION_BOARD_SCRIPT" --project . commit RS-1 rev "gabungkan main"','py -3 "$MISSION_BOARD_SCRIPT" --project . sync RS-1 rev','py -3 "$MISSION_BOARD_SCRIPT" --project . refresh RS-1')
     f=lambda p:dict(file_path=str(root/p))
     for want,role,path in (("boleh","backend","src/a.py"),("boleh","docs","README.md"),("tolak","qa","src/a.py"),("tolak","product","README.md"),("tolak","lead","src/a.py"),("boleh","product","docs/mission/RS-1/prd.md"),
@@ -91,6 +91,12 @@ with tempfile.TemporaryDirectory(prefix="Nusantara é ") as td:
             ("boleh","review","docs/mission/RS-1/review.md"),("tolak","review","docs/mission/RS-1/security-review.md"),("boleh","security","docs/mission/RS-1/threat-model.md"),("tolak","review","docs/mission/RS-1/changes.patch"),
             ("tolak","qa","docs/mission/../../src/a.py"),("tolak","backend",".git/hooks/pre-push"),("tolak","backend",".claude/settings.json"),("boleh","backend","docs/mission/RS-1/design.md"),("tolak","tamu","src/a.py")):
         case(want,role,"Write",f(path));case(want,role,"Edit",f(path))
+    # Reviewers may keep a script in temp, through Write as through a shell, but not reach the product or a literal $TMP from there.
+    out=Path(os.path.realpath(tempfile.gettempdir()))/"uji-penjaga"
+    for role in ("qa","security","product"):
+        for tool in ("Write","Edit"):
+            case("boleh",role,tool,dict(file_path=str(out/"cek.py")))
+            for path in (out/".."/root.relative_to(out.parent)/"src/a.py",Path.home()/"cek.py",out.parent/".git/config","$TMP/cek.py","%TEMP%/cek.py"):case("tolak",role,tool,dict(file_path=str(path)))
     case("tolak","backend","Write",dict(file_path=str(Path.home()/".herdr-mission/agents.sqlite3")))
     case("tolak","backend","Write",dict(file_path=str(base/"agents/qa.md")));case("tolak","backend","Edit",{})
     case("tolak","backend","Write",dict(file_path=str(Path.home()/".claude/settings.json")))
