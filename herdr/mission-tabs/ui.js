@@ -242,10 +242,16 @@ export function currentRun(space,data){
 export function pickRun(space,run){
   setShared("mission.run."+space.id,{run,tab:space.tabs.find(t=>t.active)?.id||null});
 }
+/** The card one call works on: the one it was tied to, else the one its title names. A session moves on to other cards; its calls do not. */
+export function cardOf(data,call){
+  const named=(call.label||"").match(/\b[A-Z][A-Z0-9]{0,11}-\d{1,8}\b/g)||[];
+  const id=call.task||named.find(x=>data.cards.some(c=>c.id===x));
+  return id?data.cards.find(c=>c.id===id)||{id,title:""}:null;
+}
 /** The card a run works on, and a short title for it. */
 export function brief(data,run){
   const own=data.assignments.filter(a=>a.run===run).map(a=>a.id);
-  const id=own.at(-1)||callsOf(data,run).map(c=>c.task).filter(Boolean).at(-1);
+  const id=own.at(-1)||callsOf(data,run).map(c=>cardOf(data,c)?.id).filter(Boolean).at(-1);
   const card=data.cards.find(c=>c.id===id);
   if(card)return {card,id:card.id,title:card.title};
   const name=data.sessions.find(s=>s.run===run)?.name||"";
@@ -281,6 +287,8 @@ export const openFile=(space,project,path)=>run("tab.new",{space:space.id,name:p
   props:{file:project+"/"+path,relative:path}});
 export const dialog=(kind,props={},width=460,height=300)=>
   openOverlay({mod:"mission-dialog",kind:"dialog",width,height,props:{...props,view:kind}});
+/** A card opens as a decision while it waits for one. */
+export const openCard=c=>{const ask=waits(c);dialog(ask?"inbox":"card",{id:c.id},ask?620:c.size?560:500,ask?600:c.size?470:340);};
 /** Goes to the terminal of a run. False when that session is no longer open. */
 export function openLead(space,data,run){
   const hit=tabsOf(space,data).find(x=>x.session?.run===run);

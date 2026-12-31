@@ -3,7 +3,7 @@ import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, props, setShared, shared, theme } from "herdr";
 import { brief, callKey, callLabel, callState, callTime, callsOf, clickable, clock, context, currentRun, dialog, dot, elapsed, ellipsis, entry, fg, follow, gates, icon,
-  localPath, mergeable, openAgent, openLead, phaseOf, pullOf, roleName, row, short, stages, stale, states, tone, tree, waits } from "./ui.js";
+  localPath, mergeable, openAgent, openCard, openLead, phaseOf, pullOf, roleName, row, short, stages, stale, states, tone, tree, waits } from "./ui.js";
 
 const LANES=[["Backlog",["backlog","ready","rework","paused"],"idle"],["In Progress",["active"],"working"],
   ["Approval",["approval"],"blocked"],["Done",["done","rejected"],"done"]];
@@ -110,7 +110,7 @@ export default class MissionDesk extends View {
       for(const c of cards){
         const ask=waits(c),gate=mergeable(c)?"Merge":ask&&(c.proposal?.gate||c.proposal?.kind==="pr"&&"PR"),pull=pullOf(c),phase=gate?gate+" · "+c.size:c.size||c.stage!=="done"?phaseOf(c):"";
         stack.child(clickable(v_flex().flex_none().gap(5).p(8).rounded(6).bg(t.raised).border_1().border_color(ask?t.blocked+"99":t.border)
-          .opacity(["done","rejected"].includes(c.stage)?.78:1),"card-"+c.id,()=>dialog(ask?"inbox":"card",{id:c.id},ask?620:c.size?560:500,ask?600:c.size?470:340))
+          .opacity(["done","rejected"].includes(c.stage)?.78:1),"card-"+c.id,()=>openCard(c))
           .child(h_flex().flex_wrap().gap(4).items_center().justify_between().child(fg(c.id,t.dim,11).flex_none())
             .when(Boolean(phase),x=>x.child(fg(phase,gate?t.blocked:t.accent,10.5,true).flex_none().tooltip(gate?gates[gate]||(gate==="Merge"?"CI lulus. Tinggal menunggu Anda menekan Merge.":"Kirim ke GitHub?"):"Fase dan ukuran tugas"))))
           .child(fg(c.title,t.foreground,12.5,true))

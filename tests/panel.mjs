@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {spawn,spawnSync} from "node:child_process";
 import assert from "node:assert/strict";
 const base=fileURLToPath(new URL("../",import.meta.url)),src=join(base,"herdr"),win=process.platform==="win32";
-const PY=win?["py","-3"]:["python3"],PARTS={shared,projects,workspace,explorer,dialogs,phases,pull,manager,access,engine,editor};
+const PY=win?["py","-3"]:["python3"],PARTS={shared,projects,workspace,task,explorer,dialogs,phases,pull,manager,access,engine,editor};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 if(!process.argv[2]){
@@ -193,6 +193,27 @@ async function workspace(){
   // Another project shows its own data, and remembers nothing of this one.
   H.spaces[0].active=false;H.spaces[1].active=true;await settle();
   assert.match(desk.draw(),/Belum ada peristiwa/);assert.match(board.draw(),/0 tugas/);
+}
+
+async function task(){
+  const p=project("Nusantara");cli(p,"init");cli(p,"add","P03-01","Ekspor laporan bulanan");
+  added(p);H.spaces=[space("s1",p,[{id:"t0",name:"Terminal",active:true}],true)];const u=await import(pathToFileURL(home+"/mods/mission-agent/ui.js"));
+  // Each agent shows its own card, also after the session moved to another one. Without a link its title names the card.
+  const own=c=>u.cardOf({cards:[{id:"P03-01"},{id:"P07-04"}]},c)?.id;
+  assert.equal(own({task:"P03-01",label:"Cek P07-04"}),"P03-01");assert.equal(own({task:null,label:"Tinjau desain P03-01"}),"P03-01");
+  assert.equal(own({task:null,label:"Cek UTF-8 dan P07-04"}),"P07-04","only a card of this project counts");
+  assert.equal(own({task:null,label:"Cek UTF-8"}),undefined);assert.equal(own({task:null}),undefined);
+  cli(p,"add","P07-04","Kartu lain");
+  hook(p,"lama",{hook_event_name:"PreToolUse",tool_name:"Agent",tool_use_id:"o1",tool_input:{subagent_type:"mission:qa",description:"Verifikasi P03-01"}});
+  hook(p,"lama",{hook_event_name:"SubagentStart",agent_id:"tua",agent_type:"mission:qa"});hook(p,"lama",{hook_event_name:"SubagentStop",agent_id:"tua",agent_type:"mission:qa"});
+  hook(p,"lama",{hook_event_name:"PreToolUse",tool_name:"Agent",tool_use_id:"o2",tool_input:{subagent_type:"mission:docs",description:"Panduan P07-04"}});
+  hook(p,"lama",{hook_event_name:"SubagentStart",agent_id:"baru",agent_type:"mission:docs"});
+  const seen=cli(p,"snapshot");assert.equal(seen.activity.find(a=>a.agent==="tua").task,null);assert.equal(u.brief(seen,"lama").id,"P07-04","the session shows its latest card");
+  H.shared["mission.agent.s1"]={key:"lama/tua"};const detail=await open("mission-agent",{space:"s1"});assert.match(detail.draw(),/Tugas\nP03-01 · Ekspor laporan bulanan/);
+  await detail.click("detail-card");assert.deepEqual([H.overlays.at(-1).props.view,H.overlays.pop().props.id],["card","P03-01"]);
+  // A title without a card says so, and leads nowhere.
+  hook(p,"lama",{hook_event_name:"SubagentStart",agent_id:"bebas",agent_type:"mission:research"});
+  H.shared["mission.agent.s1"]={key:"lama/bebas"};u.stale();const free=await open("mission-agent",{space:"s1"});assert.match(free.draw(),/Tugas\nTidak terkait kartu/);assert(!free.ids().includes("detail-card"));
 }
 
 async function explorer(){

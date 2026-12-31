@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.3.1] - 2027-01-01
+
+### Fixed
+- The detail page of an agent showed the card of the whole session under **Tugas**, or **Belum ada kartu tugas**. It now shows the card that agent worked on, also after the session moved to another card. Agents recorded without a link are matched by the card ID in their title. Click the card to open it.
+
 ## [3.3.0] - 2027-01-01
 
 ### Added

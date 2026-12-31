@@ -2,7 +2,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { checking, panes, props, run, shared, spaces, terminals, theme } from "herdr";
-import { brief, button, callKey, callState, clickable, dialog, dot, ellipsis, entry, fg, follow, icon, localPath, openManager, projects, short, states, tabsOf, tone } from "./ui.js";
+import { button, callKey, callState, cardOf, clickable, dialog, dot, ellipsis, entry, fg, follow, icon, localPath, openManager, projects, short, states, tabsOf, tone } from "./ui.js";
 
 /** A program started by its full path is named by its file. */
 const plain=name=>/^[A-Za-z]:\\|^\\\\|^\//.test(name||"")?name.split(/[\\/]/).pop().replace(/\.exe$/i,""):name;
@@ -23,7 +23,7 @@ export default class PaneHeader extends View {
     if(pane.mod==="mission-manager")return title("settings","Agent Manager").child(ellipsis("Profil lokal · "+data.team.count+" roles",t.muted,12))
       .child(button("role-new","New Agent",()=>openManager(space,null,true),{glyph:"plus",h:30}));
     if(pane.mod==="mission-agent"){
-      const key=shared("mission.agent."+space.id)?.key,call=data.activity.find(c=>callKey(c)===key),id=call&&brief(data,call.run).id,state=call&&callState(call);
+      const key=shared("mission.agent."+space.id)?.key,call=data.activity.find(c=>callKey(c)===key),id=call&&cardOf(data,call)?.id,state=call&&callState(call);
       title("monitor","Agent Detail").child(ellipsis(space.name+(id?" / "+id:""),t.muted,12));
       return call?bar.child(dot(tone(state))).child(fg(states[state],tone(state),12)):bar;
     }
