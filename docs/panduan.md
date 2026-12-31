@@ -1,6 +1,6 @@
 # Panduan Armada 3.3
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.3.0**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.3.1**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -133,6 +133,8 @@ Bila penjaga gagal berjalan, tool ikut ditolak. Penjaga membaca perintah sebelum
 - **Aktif** berarti panggilan dimulai dan belum melapor. **Menunggu** berarti sudah diminta tetapi belum dimulai. **Selesai** berarti Claude Code mencatat akhir panggilan; itu tidak menilai mutu hasilnya. **Tanpa hasil** berarti sesi ditutup lebih dahulu. Setelah satu jam tanpa kabar, status menjadi **Belum pasti**.
 - **Dilanjutkan** berarti Atlas meneruskan engineer yang sama untuk memperbaiki pekerjaannya di kartu yang sama. Barisnya kembali **Aktif**, dan durasinya dihitung dari saat dilanjutkan.
 - **Sementara** berarti induk panggilan belum terbukti. Tandanya hilang setelah Claude mengembalikan ID anak.
+- **Tugas** pada halaman agent adalah kartu yang dikerjakan agent itu; klik untuk membukanya. **Tidak terkait kartu** berarti kaitannya tidak terekam dan judulnya tidak menyebut ID kartu.
+- Untuk membaca percakapan sebuah agent, pilih **Buka terminal orchestrator**, ketik `/tasks`, lalu tekan Enter pada agent-nya. Yang sudah selesai ada di **Earlier in this session**. Pesan yang diketik di sana terkirim ke agent itu, jadi arahan sebaiknya tetap lewat Atlas.
 - Sesi yang terminalnya sudah ditutup ada di **Riwayat sesi** pada proyeknya.
 - Klik berkas pada Aktivitas tools untuk membukanya di editor. Editor mendukung UTF-8 sampai 1 MiB dan menolak menimpa berkas yang berubah di disk. Simpan sebelum menutup tab; tidak ada dialog konfirmasi.
 

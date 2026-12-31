@@ -2,8 +2,8 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, props, shared, spaces, theme } from "herdr";
-import { alert, brief, button, callKey, callLabel, callState, callTime, clickable, clock, context, elapsed, ellipsis, engineName, entry, fg, follow, icon, localPath,
-  openAgent, openFile, openLead, openManager, roleName, row, short, states, tone } from "./ui.js";
+import { alert, button, callKey, callLabel, callState, callTime, cardOf, clickable, clock, context, elapsed, ellipsis, engineName, entry, fg, follow, icon, localPath,
+  openAgent, openCard, openFile, openLead, openManager, roleName, row, short, states, tone } from "./ui.js";
 
 export default class AgentDetail extends View {
   init(_,cx){
@@ -19,7 +19,7 @@ export default class AgentDetail extends View {
     const t=theme(),space=this.space(),project=localPath(space),data=entry(project).data,c=checking()?null:this.call();
     const page=v_flex().id("agent-detail").size_full().min_h(0).bg(t.background).text_color(t.foreground);
     if(!c)return page.p(24).child(fg(entry(project).stamp?"Pilih agent pada sidebar atau Mission Map.":"Memuat aktivitas…",t.dim,13));
-    const state=callState(c),work=brief(data,c.run),lead=short(data.team.lead)+" · Orchestrator";
+    const state=callState(c),card=cardOf(data,c),lead=short(data.team.lead)+" · Orchestrator";
     const parent=c.parent&&c.parent!=="lead"?data.activity.find(a=>a.run===c.run&&a.agent===c.parent):null;
     const body=v_flex().id("agent-scroll").flex_1().min_h(0).overflow_y_scrollbar().p(24).gap(13);
     body.child(fg(roleName(data,c.role),t.foreground,19,true)).child(fg(callLabel(c,"Judul delegasi tidak terekam."),t.muted,13));
@@ -33,7 +33,8 @@ export default class AgentDetail extends View {
       :ellipsis(c.parent==="lead"?lead:"Induk tidak terekam",t.foreground,12.5),c.parent?proof:null));
     body.child(field("Status",fg(states[state],tone(state),12.5)));
     body.child(field("Durasi",ellipsis(elapsed(callTime(c)),t.foreground,12.5)));
-    body.child(field("Tugas",ellipsis((work.id?work.id+" · ":"")+work.title,t.foreground,12.5)));
+    const task=ellipsis(card?[card.id,card.title].filter(Boolean).join(" · "):"Tidak terkait kartu",card?t.foreground:t.dim,12.5);
+    body.child(field("Tugas",card?.rev?clickable(task,"detail-card",()=>openCard(card)).tooltip("Buka kartu"):task));
     body.child(field("Role",ellipsis(c.role,t.foreground,12.5)));
     body.child(field("Agent code",ellipsis(engineName(data,c.role),t.foreground,12.5)));
     for(const child of data.activity.filter(a=>a.run===c.run&&c.agent&&a.parent===c.agent))
