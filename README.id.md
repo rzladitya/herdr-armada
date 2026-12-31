@@ -38,7 +38,7 @@ py -3 -I -X utf8 install.py
 herdr-app do layout.switch --name armada
 ```
 
-Pemasang mencadangkan yang digantinya dan menampilkan lokasinya. Berkas bawaan Herdr tidak diubah. Rinciannya, cara kembali ke keadaan semula, dan masalah umum ada di [docs/pemasangan.md](docs/pemasangan.md).
+Pemasang mencadangkan yang digantinya dan menampilkan lokasinya. Berkas bawaan Herdr tidak diubah. Untuk memperbarui, jalankan `git pull` lalu `install.py` lagi. Rinciannya, cara kembali ke keadaan semula, dan masalah umum ada di [docs/pemasangan.md](docs/pemasangan.md).
 
 ## Pakai
 

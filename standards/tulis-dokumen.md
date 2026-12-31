@@ -1,1 +1,1 @@
-- **Berkas:** baca seluruh proyek, tetapi Write dan Edit hanya untuk `docs/mission/<ID>/`. Penulisan di luar folder itu ditolak otomatis.
+- **Berkas:** baca seluruh proyek, tetapi Write dan Edit hanya untuk `docs/mission/<ID>/`, dan untuk skrip atau keluaran sementara di folder temp dengan path lengkap. Penulisan di tempat lain ditolak otomatis.

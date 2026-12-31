@@ -1,6 +1,6 @@
-# Panduan Armada 3.1
+# Panduan Armada 3.2
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.1.0**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.2.0**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -85,7 +85,7 @@ Board menolak pindah fase atau selesai bila:
 
 Board memeriksa bahwa bukti ada dan cocok dengan kodenya. Ia tidak menilai apakah isinya benar. Di proyek tanpa Git, pengikatan ke kode tidak tersedia.
 
-Anda tetap bisa menutup kartu kapan pun lewat tombol **Selesai**; Board mencatatnya sebagai keputusan Anda. Kartu dari versi sebelumnya tidak punya fase dan memakai aturan lama.
+Anda tetap bisa menutup kartu kapan pun lewat tombol **Tutup tugas**; Board mencatatnya sebagai keputusan Anda. Bila fasenya belum tuntas, tombol itu meminta ditekan dua kali. Kartu yang Anda tutup bisa dibuka lewat **Buka lagi**: ia kembali dalam keadaan dijeda di fase yang sama, dan keputusan yang sudah disetujui tetap berlaku selama dokumennya tidak berubah. Kartu dari versi sebelumnya tidak punya fase dan memakai aturan lama.
 
 ## Branch, commit dan pull request
 
@@ -114,8 +114,8 @@ Board memakai login `gh` di komputer Anda. Yang dikirim hanya branch kartu, term
 
 Setiap tool yang dipanggil Atlas dan spesialis diperiksa lebih dahulu. Yang ditolak tampil sebagai **Ditolak** di Logs dan Detail agent.
 
-- **Semua peran:** push, merge, mengirim atau menggabungkan PR, publikasi paket, deployment, CLI cloud, SSH, unggah lewat curl, menyetujui atau menutup kartu, dan menyentuh data Mission.
-- **Peran pemeriksa dan perencana:** semua perubahan berkas di luar `docs/mission/`, perubahan dependensi, dan perintah Git yang mengubah repositori. Mereka tetap boleh menjalankan tes.
+- **Semua peran:** push, merge, mengirim atau menggabungkan PR, publikasi paket, deployment, CLI cloud, SSH, unggah lewat curl, menyetujui, menutup atau membuka lagi kartu, dan menyentuh data Mission.
+- **Peran pemeriksa dan perencana:** semua perubahan berkas di luar `docs/mission/` dan folder temp, perubahan dependensi, dan perintah Git yang mengubah repositori. Mereka tetap boleh menjalankan tes.
 - **Engineer:** boleh membaca Git, menambah dan membuat commit di branch kartu. Yang bisa membuang pekerjaan atau memindahkan branch ditolak, misalnya `reset --hard`, `checkout`, `clean`, `stash`, `rebase`, `commit --amend`, juga commit langsung ke branch utama.
 - **Dokumen putusan** hanya bisa ditulis pemeriksanya: Code Reviewer, Quality Engineer, dan Security Engineer.
 - **Web** hanya untuk Research, FinOps dan Security. Pencarian yang memuat nama proyek, nama pengguna, email, rahasia atau path lokal ditolak.
@@ -124,8 +124,8 @@ Bila penjaga gagal berjalan, tool ikut ditolak. Penjaga membaca perintah sebelum
 
 ## Board dan keputusan
 
-- Kartu dibuat lewat **+** di Kanban Board atau dicatat oleh Atlas. Klik kartu untuk memulai, menjeda atau menyelesaikannya. Penyelesaian meminta bukti.
-- **Inbox** berisi usulan yang menunggu Anda: Setujui, Revisi, atau Tolak. Keputusan berlaku untuk revisi yang ditampilkan; bila usulan berubah, tombolnya menolak. Beri tahu Atlas untuk melanjutkan. Hanya **Kirim PR** dan **Merge** yang mengubah sesuatu di luar komputer ini; keputusan lain hanya dicatat.
+- Kartu dibuat lewat **+** di Kanban Board atau dicatat oleh Atlas. Klik kartu untuk memulai, menjeda atau menutupnya. Menjeda dan menutup meminta alasan atau bukti.
+- **Inbox** berisi usulan yang menunggu Anda: Setujui, Revisi, atau Tolak. Keputusan berlaku untuk revisi yang ditampilkan; bila usulan berubah, tombolnya menolak. Tombol-tombol ini tidak menjalankan agent: tulis `lanjutkan <ID>` ke Atlas untuk meneruskan pekerjaannya. Hanya **Kirim PR** dan **Merge** yang mengubah sesuatu di luar komputer ini; keputusan lain hanya dicatat.
 
 ## Membaca aktivitas
 

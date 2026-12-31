@@ -120,12 +120,15 @@ def medium(w):
     w.fill('design.md','test-plan.md'); w.do('next',refuse='G2 belum disetujui')
     f.write_text(json.dumps(IDEA)); w.do('ask',str(f)); (w.docs/'design.md').write_text('ubah diam-diam '*20,encoding='utf-8'); w.do('decide','approve',refuse='Dokumen berubah'); w.do('decide','revise'); w.do('start','Atlas')
     w.do('finish','x',refuse='Ajukan ulang'); assert w.decide()=='G2' and set(w.c['gates'])=={'G2'}
-    (w.docs/'design.md').write_text('ubah sesudah disetujui '*20,encoding='utf-8'); w.do('next',refuse='ajukan ulang'); assert w.decide()=='G2'; w.do('next')
+    (w.docs/'design.md').write_text('ubah sesudah disetujui '*20,encoding='utf-8'); w.do('next',refuse='ajukan ulang'); assert w.decide()=='G2'
+    # Closed by mistake right after the decision. The person opens it again and the decision still counts.
+    w.do('close','approve'); w.do('start','Atlas',refuse='Transisi ditolak'); w.do('reopen'); assert (w.c['stage'],w.c['phase'],set(w.c['gates']),w.c.get('closed'))==('paused','design',{'G2'},None),w.c
+    w.do('reopen',refuse='Transisi ditolak'); w.do('start','Atlas'); w.do('next')
     assert w.c['phase']=='build'; (w.p/'src/app.py').write_text('a=2\n'); w.do('diff'); w.do('next'); w.fill('review.md','verification.md'); w.do('next')
     w.do('diff',refuse='fase build atau verify'); (w.p/'src/app.py').write_text('a=9\n'); w.fill('launch.md'); w.do('ask',str(f),refuse='kode berubah'); (w.p/'src/app.py').write_text('a=2\n')
     w.do('back','design','Desain keliru'); assert w.c['gates']=={},'going back withdraws the decision'; assert w.decide()=='G2'; w.do('next'); w.do('next'); w.do('next')
     w.do('triage','S',refuse='hanya bisa dinaikkan'); w.do('triage','M','--until','readiness',refuse='hanya bisa diperpanjang'); assert w.decide()=='G3'; w.do('next')
-    w.do('next',refuse='rollout.md'); w.fill('rollout.md'); w.do('finish','x',refuse='masih di fase rollout'); w.do('next'); w.fill('outcome.md'); w.do('finish','Hasil diukur'); assert w.c['stage']=='done'
+    w.do('next',refuse='rollout.md'); w.fill('rollout.md'); w.do('finish','x',refuse='masih di fase rollout'); w.do('next'); w.fill('outcome.md'); w.do('finish','Hasil diukur'); assert w.c['stage']=='done'; w.do('reopen',refuse='selesai lewat alurnya')
 
 def large(w):
     """Size L adds G1, a threat model and a security review. A project without a service may stop at readiness."""

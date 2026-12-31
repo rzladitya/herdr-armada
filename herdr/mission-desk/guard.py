@@ -191,6 +191,11 @@ def resolve(value,cwd):
     return Path(os.path.realpath(path if path.is_absolute() else Path(cwd)/path))
 
 
+def outside(path,root):
+    """In the temp folder and not in the project, which may itself be in temp."""
+    return not inside(path,root) and inside(path,Path(os.path.realpath(tempfile.gettempdir())))
+
+
 def temporary(text,ps):
     """Variables that can only hold a fresh or temporary path: set once, to such a path, and named nowhere else."""
     if ps:
@@ -226,9 +231,7 @@ def scratch(target,cwd,root,temps=()):
     if "$" in low or "%" in low:
         return False
     path=resolve(target,cwd)
-    if inside(path,root):
-        return inside(path,root/DOCS)
-    return inside(path,Path(os.path.realpath(tempfile.gettempdir())))
+    return inside(path,root/DOCS) or outside(path,root)
 
 
 def local(url):
@@ -357,8 +360,8 @@ def engineer(words,cwd):
 
 
 def board_rules(text,every):
-    if re.search(r"board\.py|MISSION_BOARD_SCRIPT",text,re.I) and any({"decide","close","publish","merge"}&{w.lower() for w in words} for words,_ in every):
-        return "Keputusan, pengiriman PR, merge, dan penutupan paksa hanya milik pengguna, lewat panel Herdr."
+    if re.search(r"board\.py|MISSION_BOARD_SCRIPT",text,re.I) and any({"decide","close","reopen","publish","merge"}&{w.lower() for w in words} for words,_ in every):
+        return "Keputusan, pengiriman PR, merge, serta menutup dan membuka lagi kartu hanya milik pengguna, lewat panel Herdr."
     if re.search(r"(work|agents)\.sqlite3|\.herdr-mission|mission-desk[\\/]+(?:profiles|engines|repo)\.py|MISSION_ENGINE",text,re.I):
         return "Data Board dan profil agent hanya diubah lewat Board CLI atau Agent Manager."
     return None
@@ -397,8 +400,8 @@ def write(role,value,writes,cwd,root,names):
         if owner and owner in names and owner!=role:
             return f"{path.name} hanya diisi oleh mission:{owner}, supaya pemeriksanya bukan pembuat kode."
         return None
-    if writes!="project":
-        return f"Peranmu hanya boleh menulis di {DOCS}/<ID>/. Perubahan kode dikerjakan engineer lewat Lead."
+    if writes!="project" and not outside(path,root):
+        return f"Peranmu hanya boleh menulis di {DOCS}/<ID>/, atau di folder temp dengan path lengkap. Perubahan kode dikerjakan engineer lewat Lead."
     return None
 
 

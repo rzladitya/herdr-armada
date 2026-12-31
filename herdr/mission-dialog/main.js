@@ -95,8 +95,8 @@ export default class MissionDialog extends View {
   card(data,c=data.cards.find(c=>c.id===this.p.id),head=[]){
     const t=theme();
     if(!c)return this.frame("Tugas",[fg("Tugas tidak ditemukan.",t.muted)],[this.cancel("Tutup")]);
-    const ready=mergeable(c),sent=c.stage==="ready"&&c.pull?.state==="OPEN"&&(ready?"Menunggu Anda menekan Merge":"PR terkirim");
-    const body=[...head,h_flex().gap(8).items_center().child(dot(tone({active:"working",approval:"blocked",done:"done"}[ready?"approval":c.stage]))).child(fg(sent||stages[c.stage]||c.stage,t.foreground,12.5,true)).child(fg("Pemilik "+c.owner,t.muted,12.5))];
+    const ready=mergeable(c),closed=c.stage==="done"&&c.closed&&"Ditutup oleh Anda",sent=c.stage==="ready"&&c.pull?.state==="OPEN"&&(ready?"Menunggu Anda menekan Merge":"PR terkirim");
+    const body=[...head,h_flex().gap(8).items_center().child(dot(tone({active:"working",approval:"blocked",done:"done"}[ready?"approval":c.stage]))).child(fg(sent||closed||stages[c.stage]||c.stage,t.foreground,12.5,true)).child(fg("Pemilik "+c.owner,t.muted,12.5))];
     if(c.route)body.push(this.steps(c));
     else if(c.phase)body.push(fg("Ukuran belum ditentukan. "+short(data.team.lead)+" menetapkannya saat tugas dimulai.",t.muted,12.5));
     if(c.note)body.push(this.text("Catatan",c.note));
@@ -107,22 +107,35 @@ export default class MissionDialog extends View {
     const files=this.files(c);if(files)body.push(files);
     if(c.proposal&&c.proposal.kind!=="pr")for(const [k,name] of LABELS)body.push(this.text(name,c.proposal[k]));
     const lead=data.team.lead,go=(cmd,...args)=>cx=>this.act(cx,()=>board(this.project,cmd,c.id,c.rev,...args),()=>{this.note.set_value("");});
-    const needs=(cmd)=>cx=>{const note=this.note.value().trim();if(!note)this.warn=cmd==="close"?"Tulis bukti hasil sebelum menutup tugas.":"Tulis alasan jeda.";else go(cmd,note)(cx);};
+    const onward='tulis "lanjutkan '+c.id+'" ke '+short(lead)+".";
+    // Closing is how a card without phases ends. Any other card would stop halfway, so that takes a second press.
+    const early=!!c.phase&&(!c.route||c.left?.length>0||c.phase!==c.route.at(-1));
+    const needs=(cmd)=>cx=>{
+      const note=this.note.value().trim();
+      if(!note)this.warn=cmd==="close"?"Tulis bukti hasil atau alasan sebelum menutup tugas.":"Tulis alasan jeda.";
+      else if(cmd==="close"&&early&&this.sure!=="close"){this.warn="";this.sure="close";}
+      else go(cmd,note)(cx);
+    };
     const actions=[this.cancel("Tutup")];
     // The Board checks all of this again before it merges; here it only decides whether the button is live.
     const open=c.pull?.state==="OPEN"&&["active","ready","paused"].includes(c.stage);
     if(c.pull?.state==="OPEN")actions.push(button("pr-refresh","Periksa CI",cx=>this.online(cx,()=>board(this.project,"refresh",c.id),()=>{}),{off:this.busy}));
-    if(open)actions.push(button("pr-merge",this.sure?"Ya, merge ke "+c.trunk:"Merge PR",cx=>{
-      if(!this.sure)return void (this.sure=true);
+    if(open)actions.push(button("pr-merge",this.sure==="merge"?"Ya, merge ke "+c.trunk:"Merge PR",cx=>{
+      if(this.sure!=="merge")return void (this.sure="merge");
       this.online(cx,()=>board(this.project,"merge",c.id,c.rev),()=>alert("PR #"+c.pull.number+" di-merge ke "+c.trunk+". Tulis \"lanjutkan "+c.id+"\" ke "+short(lead)+".","success"));
     },{kind:"primary",off:!ready||this.busy}));
-    if(this.sure)body.push(fg("Merge menggabungkan semua commit kartu ini menjadi satu commit di "+c.trunk+" pada GitHub. Tekan sekali lagi untuk melanjutkan.",t.blocked,12));
-    if(!ready&&["backlog","ready","rework","paused"].includes(c.stage))actions.push(button("card-start","Mulai",go("start",lead),{kind:"primary"}));
+    if(this.sure==="merge")body.push(fg("Merge menggabungkan semua commit kartu ini menjadi satu commit di "+c.trunk+" pada GitHub. Tekan sekali lagi untuk melanjutkan.",t.blocked,12));
+    // Start only changes the status. After a decision the work goes on in the lead's terminal, so the card says that instead.
+    if(!ready&&["ready","paused"].includes(c.stage))body.push(fg((c.pull?.state==="OPEN"?"Bila PR ini perlu diperbaiki, ":"Untuk melanjutkan, ")+onward,t.foreground,12.5));
+    if(!ready&&["backlog","rework","paused"].includes(c.stage))actions.push(button("card-start","Mulai",go("start",lead),{kind:"primary"}));
     if(c.stage==="active"){
       body.push(this.field("Bukti atau alasan",input(this.note)));
-      if(c.left?.length||c.route&&c.phase!==c.route.at(-1))body.push(fg("Selesai menutup tugas ini atas keputusan Anda, walau fasenya belum tuntas.",t.dim,11.5));
-      actions.push(button("card-pause","Jeda",needs("pause")),button("card-finish","Selesai",needs("close"),{kind:c.route&&(c.left?.length||c.phase!==c.route.at(-1))?"":"primary"}));
+      const sure=early&&this.sure==="close";
+      if(early)body.push(sure?fg("Fase "+phases[c.phase]+" belum tuntas dan pekerjaannya berhenti di sini. Tekan sekali lagi untuk menutup "+c.id+".",t.blocked,12)
+        :fg("Kolom ini hanya untuk menjeda atau menutup. Untuk melanjutkan pekerjaan, "+onward,t.dim,11.5));
+      actions.push(button("card-pause","Jeda",needs("pause")),button("card-finish",sure?"Ya, tutup "+c.id:"Tutup tugas",needs("close"),{kind:early?sure?"danger":"":"primary"}));
     }
+    if(closed)actions.push(button("card-reopen","Buka lagi",cx=>this.act(cx,()=>board(this.project,"reopen",c.id,c.rev),()=>alert(c.id+" dibuka lagi. Untuk melanjutkan, "+onward,"success"))));
     body.push(fg("Diperbarui "+clock(c.updated),t.dim,11));
     return this.frame(c.id+" · "+c.title,body,actions);
   }
