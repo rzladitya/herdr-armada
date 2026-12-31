@@ -83,4 +83,48 @@ with tempfile.TemporaryDirectory(prefix="mission utf8 ") as td:
     assert not next(x for x in data()["sessions"] if x["run"]==named)["ended"]
     call("--hook",stdin=json.dumps(dict(hook_event_name="SessionEnd",reason="logout")).encode())
     assert next(x for x in data()["sessions"] if x["run"]==named)["ended"]
-    print("PASS | event lifecycle, root binding, nested graph, tool activity, isolation, sessions, waiting calls, no transcript")
+    # An agent that continues keeps its row and counts again. Its card stays tied to the session while the card is active.
+    env["MISSION_RUN"]="lanjut"
+    ties=lambda:[a["id"] for a in data()["assignments"] if a["run"]=="lanjut"]
+    row=lambda agent:next(a for a in data()["activity"] if a["run"]=="lanjut" and a["agent"]==agent)
+    card=call("add","RS-20","Ekspor")["changed"]
+    assert ties()==[]
+    card=call("start","RS-20",card["rev"],"Mission Lead")["changed"]
+    card=call("triage","RS-20",card["rev"],"S")["changed"]
+    assert ties()==["RS-20"]
+    env["MISSION_RUN"]="";card=call("triage","RS-20",card["rev"],"M")["changed"];env["MISSION_RUN"]="lanjut"
+    assert ties()==["RS-20"],"a change from the panel does not untie the session"
+    rules=root/"catalog.json";rules.write_text(json.dumps(dict(names=dict(backend="Backend Engineer",qa="Quality Engineer"),writes=dict(backend="project",qa="docs"),delegates={})))
+    def send(to,**who):
+        out=call("--hook",str(rules),stdin=json.dumps(dict(hook_event_name="PreToolUse",tool_use_id="kirim",tool_name="SendMessage",tool_input=dict(to=to,summary="RS-20 perbaiki",message="NEVER_STORE_THIS"),cwd=str(p),agent_type="mission:lead",**who)).encode())
+        return out and out["hookSpecificOutput"]["permissionDecisionReason"]
+    for agent,role in (("eng","mission:backend"),("cek","mission:qa")):
+        tool("PreToolUse","d-"+agent,"Agent",dict(subagent_type=role,description="RS-20 awal"))
+        hook("SubagentStart",agent,role);hook("SubagentStop",agent,role)
+        tool("PostToolUse","d-"+agent,"Agent",dict(subagent_type=role),response=dict(agentId=agent))
+    assert send("eng") is None and "selalu dipanggil baru" in send("cek") and "di sesi ini" in send("main") and "di sesi ini" in send("child")
+    before=row("eng")
+    assert before["state"]=="done" and before["task"]=="RS-20" and "resumed" not in before
+    sent=dict(to="eng",summary="RS-20 perbaiki",message="NEVER_STORE_THIS")
+    tool("PostToolUse","kirim0","SendMessage",sent,response=dict(success=False,message="No transcript found"))
+    assert row("eng")==before,"a message that revived nobody changes nothing"
+    # Another call for the same role is waiting. The one that continues must not take its place.
+    tool("PreToolUse","d-lain","Agent",dict(subagent_type="mission:backend",description="RS-20 lain"))
+    tool("PostToolUse","kirim","SendMessage",sent,response=dict(success=True,resumedAgentId="eng"))
+    hook("SubagentStart","eng","mission:backend")
+    now=row("eng")
+    assert (now["state"],now["ended"],now["label"],now["parent"],now["verified"],now["task"],now["started"])==("working",None,"RS-20 perbaiki","lead",True,"RS-20",before["started"]) and now["resumed"]>=before["ended"],now
+    assert [a["label"] for a in data()["activity"] if a["run"]=="lanjut" and a["state"]=="waiting"]==["RS-20 lain"]
+    hook("SubagentStop","eng","mission:backend")
+    assert row("eng")["state"]=="done" and row("eng")["ended"]>=now["resumed"] and sum(a["agent"]=="eng" for a in data()["activity"])==1
+    # Paused, the card is nobody's. Started again, its engineer may continue; on another card it may not.
+    card=call("pause","RS-20",card["rev"],"Menunggu")["changed"]
+    assert ties()==[] and "RS-20" in send("eng")
+    card=call("start","RS-20",card["rev"],"Mission Lead")["changed"]
+    assert send("eng") is None
+    call("pause","RS-20",card["rev"],"Ganti kartu");other=call("add","RS-21","Lain")["changed"];call("start","RS-21",other["rev"],"Mission Lead")
+    assert "RS-21" in send("eng")
+    call("--hook",stdin=json.dumps(dict(hook_event_name="SessionEnd",reason="logout")).encode())
+    assert ties()==[]
+    assert b"NEVER_STORE_THIS" not in (root/".herdr-mission/work.sqlite3").read_bytes()
+    print("PASS | event lifecycle, root binding, nested graph, tool activity, isolation, sessions, waiting calls, continued agents, no transcript")

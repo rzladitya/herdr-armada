@@ -2,7 +2,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, props, setShared, shared, theme } from "herdr";
-import { brief, callKey, callState, callTime, callsOf, clickable, clock, context, currentRun, dialog, dot, elapsed, ellipsis, entry, fg, follow, gates, icon,
+import { brief, callKey, callLabel, callState, callTime, callsOf, clickable, clock, context, currentRun, dialog, dot, elapsed, ellipsis, entry, fg, follow, gates, icon,
   localPath, mergeable, openAgent, openLead, phaseOf, pullOf, roleName, row, short, stages, stale, states, tone, tree, waits } from "./ui.js";
 
 const LANES=[["Backlog",["backlog","ready","rework","paused"],"idle"],["In Progress",["active"],"working"],
@@ -33,7 +33,7 @@ export default class MissionDesk extends View {
     if(!calls.length)v.child(fg("Belum ada delegasi pada sesi ini.",t.dim,12.5).p(14));
     for(const {call:c,depth} of tree(calls)){
       const state=callState(c),last=c.tools?.[0];
-      const label=c.label||(last?last.tool+" "+(last.path||""):"Judul delegasi tidak terekam");
+      const label=callLabel(c,last?last.tool+" "+(last.path||""):"Judul delegasi tidak terekam");
       v.child(clickable(row(49).px(13).border_b(1).border_color(t.border),"call-"+callKey(c),()=>openAgent(space,data,c))
         .child(div().w(Math.min(depth,2)*16).flex_none()).child(dot(tone(state)))
         .child(v_flex().flex_1().min_w(0).gap(2).child(fg(roleName(data,c.role),t.foreground,12.5,true).truncate())
@@ -83,6 +83,7 @@ export default class MissionDesk extends View {
     for(const c of data.activity){
       const who=roleName(data,c.role),label=c.label||c.task||"";
       events.push({at:c.started,who,label:(label?label+" · ":"")+(c.state==="waiting"?"Diminta":"Dipanggil")});
+      if(c.resumed)events.push({at:c.resumed,who,label:(label?label+" · ":"")+"Dilanjutkan"});
       if(c.ended)events.push({at:c.ended,who,label:(label?label+" · ":"")+states[c.state]});
       for(const e of c.tools||[])events.push({at:e.at,who,label:e.tool+(e.path?" "+e.path:"")+" · "+(states[e.state]||"Aktif")});
     }
