@@ -73,7 +73,7 @@ async function open(mod,props={}){
   const draw=()=>{H.props=props;at={};const text=[];
     const walk=n=>{if(n===null||n===undefined)return;if(typeof n==="string"||typeof n==="number")return void text.push(String(n));
       const e=n.el;if(!e)return;if(e.id_!==null)at[e.id_]=e;e.kids.forEach(walk);};
-    walk(v.render());return text.join("\n");};
+    walk(v.render(cx));return text.join("\n");};
   const act=async(id,kind,...a)=>{draw();const e=at[id];assert(e?.on[kind],"no "+kind+" on "+id+": "+Object.keys(at).filter(k=>at[k].on[kind]).join(" "));H.props=props;e.on[kind](...a,cx);await settle();return draw();};
   await settle();draw();
   return {v,draw,at:id=>{draw();return at[id];},ids:()=>{draw();return Object.keys(at);},click:id=>act(id,"click",{click_count:1}),check:(id,on)=>act(id,"change",on)};
@@ -203,6 +203,7 @@ async function explorer(){
   const web=win?join(top,"web").replaceAll("/","\\"):join(top,"web");H.spaces=[{...space("s1",web,[{id:"t0",name:"Terminal",active:true}],true),folder:web}];
   const files=await open("mission-files",{bare:true}),until=async f=>{for(let i=0;i<400&&!f();i++)await wait(25);assert(f(),files.draw()+files.v.error);};
   await until(()=>files.at("file-src")?.tip&&files.v.ignored.size);
+  files.v.context.pollAt=0;files.draw();  // On a slow computer a refresh falls due while drawing, which needs what Herdr passes to render.
   const show=async d=>{await files.click("file-"+d);await until(()=>files.v.entries.has(d));};
   for(const d of ["src","node_modules","baru","hapus"])if(files.at("file-"+d))await show(d);
   const row=id=>{const e=files.at("file-"+id),k=e.kids.map(x=>x.el||x),name=k[2];return [k[3]?.kids[0]??(k[3]?"•"+k[3].fill:""),name.ink,e.tip];};
