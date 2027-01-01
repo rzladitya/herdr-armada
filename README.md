@@ -14,7 +14,7 @@ Armada is a layout and a set of mods for Herdr App. You describe a goal to Atlas
 ## What you get
 
 - **Agent Manager.** Edit every role's prompt, model, tools and allowed files. Changes are versioned and can be undone.
-- **Activity, Mission Map and Logs.** See each delegation as it happens.
+- **Activity, Mission Map and Logs.** See each delegation as it happens, and where a card is on its way from idea to live service. Whatever runs now pulses.
 - **Kanban Board and Inbox.** One card, one branch, one pull request. Nothing is pushed or merged until you click.
 - **A guard on every tool call.** Agents cannot push, merge, deploy, read `.env` files or edit files outside their role.
 - **Explorer with Git marks.** `M`, `U`, `A` and `!`, as in VS Code.
@@ -47,7 +47,7 @@ py -3 -I -X utf8 install.py
 herdr-app do layout.switch --name armada
 ```
 
-The installer backs up what it replaces and prints where. It adds nine `mission-*` mods, the `armada` layout, one entry in Herdr's `programs.json`, a copy of the package in `Documents\Armada-3.3.2`, and an `atlas` command in `~\.local\bin` if that folder is on your PATH. Herdr's own files are not changed.
+The installer backs up what it replaces and prints where. It adds nine `mission-*` mods, the `armada` layout, one entry in Herdr's `programs.json`, a copy of the package in `Documents\Armada-3.4.0`, and an `atlas` command in `~\.local\bin` if that folder is on your PATH. Herdr's own files are not changed.
 
 To upgrade, run `git pull` and `install.py` again. The previous version's folder in `Documents` stays, because open sessions still use it.
 
@@ -62,7 +62,7 @@ To upgrade, run `git pull` and `install.py` again. The previous version's folder
 ## Uninstall
 
 ```powershell
-py -3 -I -X utf8 install.py --restore "$HOME\.config\herdr-app-backups\<time>-before-armada-3.3.2"
+py -3 -I -X utf8 install.py --restore "$HOME\.config\herdr-app-backups\<time>-before-armada-3.4.0"
 ```
 
 This puts Herdr back as it was before the installation. Your cards and history stay in `~\.herdr-mission`; delete that folder if you do not want them.

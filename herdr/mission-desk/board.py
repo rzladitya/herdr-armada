@@ -295,12 +295,19 @@ def read_snapshot(db,key,out):
             "SELECT card FROM cards WHERE project=? ORDER BY rowid DESC",(key,))]
         flow=sibling("lifecycle")
         pulls={r[0]:json.loads(r[1]) for r in db.execute("SELECT id,pull FROM pulls WHERE project=?",(key,))} if "pulls" in tables else {}
+        # When each card entered a phase. Only these commands move one, so other events need not be read.
+        steps={}
+        for ident,raw in db.execute("SELECT id,snapshot FROM events WHERE project=? AND event IN ('triage','next','back') ORDER BY rowid",(key,)):
+            moved,past=json.loads(raw),steps.setdefault(ident,[])
+            if not past or past[-1]["phase"]!=moved.get("phase"):
+                past.append(dict(phase=moved.get("phase"),at=moved["updated"]))
         for card in out["cards"]:
             if card["id"] in pulls:
                 card["pull"]=pulls[card["id"]]
             if card.get("size"):
                 have=flow.papers(out["project"],card)
-                card.update(route=flow.route(card),docs=flow.listing(out["project"],card,have),
+                card.update(route=flow.route(card),steps=steps.get(card["id"],[]),
+                            ends={p:flow.gate(card,p) for p in flow.route(card) if flow.gate(card,p)},docs=flow.listing(out["project"],card,have),
                             left=flow.unfinished(out["project"],card,False,have) if card["stage"] not in ("done","rejected") else [])
         for event,raw in db.execute("SELECT event,snapshot FROM events WHERE project=? ORDER BY rowid DESC LIMIT 100",(key,)):
             card=json.loads(raw)

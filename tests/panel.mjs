@@ -23,7 +23,7 @@ const H=globalThis.H={shared:{},spaces:[],panes:[],terminals:[],calls:[],overlay
 const make=(id=null)=>{
   const el={kids:[],id_:id,on:{}};
   const api={id(s){el.id_=s;return p;},child(c){el.kids.push(c);return p;},children(l){el.kids.push(...l);return p;},content(c){el.kids.push(c);return p;},
-    when(x,f){return x?f(p):p;},on_click(f){el.on.click=f;return p;},on_change(f){el.on.change=f;return p;},text_color(c){el.ink=c;return p;},bg(c){el.fill=c;return p;},tooltip(s){el.tip=s;return p;},el};
+    when(x,f){return x?f(p):p;},loop(k,o){el.loop=[k,o];return p;},on_click(f){el.on.click=f;return p;},on_change(f){el.on.change=f;return p;},text_color(c){el.ink=c;return p;},bg(c){el.fill=c;return p;},tooltip(s){el.tip=s;return p;},el};
   const p=new Proxy(el,{get(_,k){return k in api?api[k]:k==="then"?undefined:()=>p;}});
   return p;
 };
@@ -103,6 +103,29 @@ async function shared(){
   assert.deepEqual(u.tree([c("a","b",1),c("b","a",2)]).map(x=>x.call.agent),["a","b"],"a loop still lists every call once");
   assert.equal(u.elapsed(3725000),"01:02:05");assert.equal(u.elapsed(null),"—");
   assert.equal(u.callState({state:"working",started:Date.now()-7200000}),"unknown");
+  // Work in progress comes first whatever the order, then what waits. A parent stays above a child that is still at work.
+  const now=Date.now(),call=(agent,state,began,took,more={})=>({run:"r",agent,state,started:now-began,ended:took===null?null:now-began+took,...more});
+  const list=[call("old","done",9000,5000),call("mid","done",7000,100),call("busy","working",6000,null),call("new","done",1000,900),call("asked","waiting",500,null)];
+  const order=(calls,how)=>u.arrange(calls,how).map(x=>x.agent).join(" ");
+  assert.equal(order(list),"busy asked new mid old");assert.equal(order(list,"old"),"busy asked old mid new");assert.equal(order(list,"long"),"busy asked old new mid");
+  const family=[call("lead2","done",9000,10),call("late","done",100,10),call("kid","working",50,null,{parent:"lead2"})];
+  assert.equal(u.tree(u.arrange(family)).map(x=>x.call.agent+x.depth).join(" "),"lead20 kid1 late0");
+  assert.deepEqual(u.arrange([call("a","done",2,1,{parent:"b"}),call("b","done",1,1,{parent:"a"})]).length,2,"a loop ends");
+  // A call belongs to the phase its card was in when it began, and a second visit is a second round.
+  const at=s=>new Date(now-s*1000).toISOString(),card={route:["build","verify"],steps:[["build",90],["verify",60],["build",40],["verify",20]].map(([phase,s])=>({phase,at:at(s)}))};
+  const where=(s,more)=>{const x=u.phaseAt(card,call("x","done",s*1000,1,more));return x.phase+x.round;};
+  assert.deepEqual([95,80,50,30,10].map(s=>where(s)),["build1","build1","verify1","build2","verify2"]);
+  assert.equal(where(80,{resumed:now-30000}),"build2","a continued engineer works in the later round");
+  assert.deepEqual(u.phaseAt({route:["build"],steps:[{phase:"triage",at:at(9)}]},call("x","done",1,1)),{phase:"build",round:1});
+  // One list for each card: the card in use first, then the latest. A child goes with its parent.
+  const data={cards:[{id:"P-1"},{id:"P-2"},{id:"P-3"}],sessions:[],assignments:[{run:"r",id:"P-2"}],activity:[call("a","done",9000,1,{label:"Cek P-1"}),call("b","done",8000,1,{label:"Cek P-2"}),
+    call("c","done",7000,1,{label:"Bagian kecil",parent:"b"}),call("d","done",100,1,{label:"Cek P-3"}),call("e","done",50,1,{label:"Riset bebas"}),call("f","waiting",5,null,{label:"Belum mulai"})]};
+  assert.deepEqual(u.byCard(data,"r").map(g=>g.id+":"+g.calls.map(x=>x.agent).join("")),["P-2:bcf",":e","P-3:d","P-1:a"]);
+  // Who is at work is known per card. Atlas counts only while its own terminal is busy and no agent of its session is.
+  const tab={id:"t1",name:"Atlas",active:true},room={id:"s1",tabs:[tab]},pane=status=>{H.panes=[{pane:"p1",tab:"t1",terminal:"7",status}];};
+  Object.assign(data,{team:{lead:"Atlas · Mission Lead",roles:{}},sessions:[{run:"r",name:"Atlas",terminal:"7",ended:null}]});
+  pane("working");assert.deepEqual(u.workers(room,data),{"P-2":"Atlas bekerja"});pane("idle");assert.deepEqual(u.workers(room,data),{});
+  data.activity.push(call("g","working",5,null,{label:"Cek P-3"}),call("h","working",5,null,{label:"Cek P-3"}));pane("working");assert.deepEqual(u.workers(room,data),{"P-3":"2 agent aktif"});H.panes=[];
 }
 
 async function projects(){
@@ -176,8 +199,15 @@ async function workspace(){
   assert.match(await detail.click("detail-parent"),/Mendelegasikan ke\nSecurity Engineer/);
 
   const desk=await open("mission-desk",{mode:"activity"});text=desk.draw();
-  assert.match(text,/P03-01\nEkspor laporan bulanan\n1\/3 selesai/);assert.match(text,/Quality Engineer\nValidasi mobile\nMenunggu\n—/);assert.match(text,/1 agent aktif/);
-  assert.match(await desk.click("page-map"),/◆ Atlas · Mission Lead\nP03-01/);
+  assert.match(text,/P03-01\nEkspor laporan bulanan\n1\/3 selesai\nSolution Architect/);assert.match(text,/Quality Engineer\nValidasi mobile\nMenunggu\n—/);assert.match(text,/1 agent aktif/);
+  // Only what runs breathes: one dot and one edge here, for the architect.
+  const breathing=view=>{let n=0;const walk=e=>{if(!e?.el)return;if(e.el.loop)n++;e.el.kids.forEach(walk);};H.props={};walk(view.v.render(cx));return n;};
+  assert.equal(breathing(desk),2);
+  await desk.click("sort");assert.match(desk.draw(),/Terbaru\n[\s\S]*Terlama\nDurasi/);await desk.click("sort-old");assert.equal(H.shared["mission.sort"],"old");assert.match(desk.draw(),/Logs\n1 agent aktif\nTerlama/);
+  await desk.click("sort");await desk.click("sort-new");
+  assert(!/Solution Architect/.test(await desk.click("fold-P03-01")));assert.match(await desk.click("fold-P03-01"),/Solution Architect/);
+  assert.match(await desk.click("page-map"),/◆ Atlas · Mission Lead\nP03-01 · Ekspor laporan bulanan\nDikerjakan\nKartu ini belum diberi ukuran/);
+  assert.equal(breathing(desk),2,"the dot and the outline of one node");
   assert.match(await desk.click("page-logs"),/Security Engineer\nRead app\/identity\.py · Selesai/);
   // An engineer that continues is at work again, under its new label, and its time starts again.
   hook(p,run,{hook_event_name:"PostToolUse",tool_name:"SendMessage",tool_use_id:"m1",tool_input:{to:"sec",summary:"P03-01 perbaiki"},tool_response:{success:true,resumedAgentId:"sec"},agent_type:"mission:lead"});
@@ -187,8 +217,8 @@ async function workspace(){
   assert.equal(u.callState({...again,resumed:Date.now()-9e6}),"unknown");assert(u.callTime({...again,started:0})<6e4);
   assert.equal(u.callLabel(again,"-"),"Dilanjutkan · P03-01 perbaiki");assert.equal(u.callLabel({},"-"),"-");
   assert.equal((await open("mission-desk",{mode:"map"})).v.page,"map","a Mission Map tab from v2.0 still opens the map");
-  const board=await open("mission-desk",{mode:"board"});text=board.draw();
-  assert.match(text,/Kanban Board\n1 tugas\nInbox 0/);assert.match(text,/In Progress\n1\nP03-01/);assert(!text.includes("App Preview"));
+  u.stale();await settle();const board=await open("mission-desk",{mode:"board"});text=board.draw();
+  assert.match(text,/2 agent aktif/);assert.equal(breathing(board),2);assert.match(text,/Kanban Board\n1 tugas\nInbox 0/);assert.match(text,/In Progress\n1\nP03-01/);assert(!text.includes("App Preview"));
   await board.click("card-P03-01");assert.equal(H.overlays.pop().props.view,"card");
   // Another project shows its own data, and remembers nothing of this one.
   H.spaces[0].active=false;H.spaces[1].active=true;await settle();
@@ -343,6 +373,19 @@ async function phases(){
   await d.click("decide-revise");c=cli(p,"show").cards[0];assert.equal(c.stage,"rework");go("start","Atlas");go("ask",dir+"proposal.json");await see();
   d=await open("mission-dialog",{view:"inbox"});await d.click("decide-approve");c=cli(p,"show").cards[0];assert.deepEqual(Object.keys(c.gates),["G1"]);
   go("start","Atlas");go("next");assert.match(await see(),/Design · L/);
+  // The map shows the way of the card, each agent in its phase, and the decisions of the person between them.
+  const agent=(id,role,label,kind="SubagentStart")=>{if(label)hook(p,"peta",{hook_event_name:"PreToolUse",tool_name:"Agent",tool_use_id:"u"+id,tool_input:{subagent_type:"mission:"+role,description:label}});hook(p,"peta",{hook_event_name:kind,agent_id:id,agent_type:"mission:"+role});};
+  agent("sa1","solution-architect","Rancang RS-1");agent("sa1","solution-architect","","SubagentStop");agent("sec1","security","Ancaman RS-1");
+  H.shared["mission.run.s1"]="peta";await see();const map=await open("mission-desk",{mode:"map"});
+  const way="Discovery\nG1\nDesign\nG2\nBuild\nVerify\nReadiness\nG3\nRollout\nOperate",plain=()=>map.draw().replace(/00:\d\d/g,"T").split("Logs\n")[1].replace("1 agent aktif\n↻\n","");
+  const agents="Security Engineer\nAktif · T\nSolution Architect\nSelesai · T",top="◆ Atlas · Mission Lead\nRS-1 · Ekspor CSV\nDikerjakan\n";
+  assert.equal(plain(),top+way+"\nDesign\n"+agents,"the whole way in one line, then the phase at work");
+  map.v.width=800;assert.equal(plain(),top+way.replace("Design\n","Design\n"+agents+"\n"),"a column for each phase");map.v.width=520;
+  assert.match(map.at("gate-G1").tip,/Disetujui/);assert(!/Disetujui\.$/.test(map.at("gate-G2").tip));assert(!map.at("gate-G2").on.click);
+  go("back","discovery","Ruang lingkup berubah");await see();assert.equal(plain(),top+way+"\nDiscovery\nBelum ada agent pada fase ini\nDesign\n"+agents,"the current phase stays first");assert(!/Disetujui\.$/.test(map.at("gate-G1").tip),"going back withdraws the decision");
+  go("ask",dir+"proposal.json");await see();assert.match(map.draw(),/Menunggu Anda/);assert(!/agent aktif/.test(board.draw()),"a card that waits for the person stays still");await map.click("gate-G1");assert.deepEqual([H.overlays.at(-1).props.view,H.overlays.pop().props.id],["inbox","RS-1"]);
+  go("decide","approve");go("start","Atlas");go("next");await see();assert(plain().endsWith("Operate\nDesign\nPutaran 2\nPutaran 1\n"+agents),plain());
+  agent("sec1","security","","SubagentStop");H.shared["mission.run.s1"]=null;await see();
   const logs=await open("mission-desk",{mode:"logs"});assert.match(logs.draw(),/Ekspor CSV · Pindah fase/);assert.match(logs.draw(),/Ekspor CSV · Ukuran ditetapkan/);
   // Only the person can close a card early.
   d=await open("mission-dialog",{view:"card",id:"RS-1"});assert.match(d.draw(),/Untuk melanjutkan pekerjaan, tulis "lanjutkan RS-1" ke Atlas\.[\s\S]*Tutup tugas/);
