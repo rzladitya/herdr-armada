@@ -230,7 +230,13 @@ async function task(){
   added(p);H.spaces=[space("s1",p,[{id:"t0",name:"Terminal",active:true}],true)];const u=await import(pathToFileURL(home+"/mods/mission-agent/ui.js"));
   // Each agent shows its own card, also after the session moved to another one. Without a link its title names the card.
   const own=c=>u.cardOf({cards:[{id:"P03-01"},{id:"P07-04"}]},c)?.id;
-  assert.equal(own({task:"P03-01",label:"Cek P07-04"}),"P03-01");assert.equal(own({task:null,label:"Tinjau desain P03-01"}),"P03-01");
+  assert.equal(own({task:null,label:"Tinjau desain P03-01"}),"P03-01");
+  // A session can have another card open when it calls an agent. The title knows better.
+  assert.equal(own({task:"P03-01",label:"Cek P07-04"}),"P07-04");assert.equal(own({task:"P03-01",label:"Cek P07-04 setelah P03-01"}),"P03-01","of two named cards, the recorded one");
+  assert.equal(own({task:"P03-01",label:"Cek UTF-8"}),"P03-01");assert.equal(own({task:"P03-01"}),"P03-01");
+  const family={cards:[{id:"P03-01"},{id:"P07-04"}],activity:[{run:"r",agent:"induk",task:"P03-01",label:"Desain P07-04"},{run:"lain",agent:"induk",label:"Cek P03-01"}]},kid=c=>u.cardOf(family,{run:"r",...c})?.id;
+  assert.equal(kid({parent:"induk",task:"P03-01",label:"Cari sumber"}),"P07-04","a child goes with the agent that called it");assert.equal(kid({parent:"induk",label:"Cek P03-01"}),"P03-01","unless its own title names a card");
+  assert.equal(kid({parent:"lead",task:"P03-01",label:"Cari sumber"}),"P03-01");
   assert.equal(own({task:null,label:"Cek UTF-8 dan P07-04"}),"P07-04","only a card of this project counts");
   assert.equal(own({task:null,label:"Cek UTF-8"}),undefined);assert.equal(own({task:null}),undefined);
   cli(p,"add","P07-04","Kartu lain");
@@ -244,6 +250,11 @@ async function task(){
   // A title without a card says so, and leads nowhere.
   hook(p,"lama",{hook_event_name:"SubagentStart",agent_id:"bebas",agent_type:"mission:research"});
   H.shared["mission.agent.s1"]={key:"lama/bebas"};u.stale();const free=await open("mission-agent",{space:"s1"});assert.match(free.draw(),/Tugas\nTidak terkait kartu/);assert(!free.ids().includes("detail-card"));
+  // Only P07-04 is open in this session when Atlas calls an agent for P03-01. The Board records the open card; every page shows the named one.
+  const rev=cli(p,"show").cards.find(c=>c.id==="P07-04").rev;H.env.MISSION_RUN="dua";cli(p,"start","P07-04",rev,"Atlas");H.env.MISSION_RUN="";
+  hook(p,"dua",{hook_event_name:"PreToolUse",tool_name:"Agent",tool_use_id:"d1",tool_input:{subagent_type:"mission:backend",description:"Server P03-01"}});hook(p,"dua",{hook_event_name:"SubagentStart",agent_id:"lain",agent_type:"mission:backend"});
+  const both=cli(p,"snapshot");assert.equal(both.activity.find(a=>a.agent==="lain").task,"P07-04");assert.deepEqual(u.byCard(both,"dua").map(g=>g.id+":"+g.calls.length),["P07-04:0","P03-01:1"]);assert.equal(u.workers({id:"s1",tabs:[]},both)["P03-01"],"1 agent aktif");
+  H.shared["mission.agent.s1"]={key:"dua/lain"};u.stale();assert.match((await open("mission-agent",{space:"s1"})).draw(),/Tugas\nP03-01 · Ekspor laporan bulanan/);
 }
 
 /** Lets tasks sleep for real, as the Explorer needs. */

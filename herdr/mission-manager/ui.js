@@ -224,14 +224,9 @@ export function tree(calls){
   return out;
 }
 const atWork=c=>callState(c)==="working";
-/** The card a call is listed under: its own, else its parent's. One that Claude asked for but has not started goes with its session. */
+/** The card a call is listed under. One that Claude asked for but has not started goes with its session. */
 function homeOf(data,call){
-  for(let c=call,n=0;c&&n<8;n++){
-    const own=cardOf(data,c),up=c.parent;
-    if(own)return own.id;
-    c=up&&data.activity.find(p=>p.run===call.run&&p.agent===up);
-  }
-  return call.state==="waiting"&&data.assignments.filter(a=>a.run===call.run).at(-1)?.id||"";
+  return cardOf(data,call)?.id||call.state==="waiting"&&data.assignments.filter(a=>a.run===call.run).at(-1)?.id||"";
 }
 /** The calls of a run by card: the card in use first, then the one worked on last. */
 export function byCard(data,run){
@@ -296,10 +291,17 @@ export function currentRun(space,data){
 export function pickRun(space,run){
   setShared("mission.run."+space.id,{run,tab:space.tabs.find(t=>t.active)?.id||null});
 }
-/** The card one call works on: the one it was tied to, else the one its title names. A session moves on to other cards; its calls do not. */
+/** The card one call works on: the one its title names, or the title of the agent that called it; else the one its session had open.
+    The title comes first, since a session can have another card open when it makes the call. */
 export function cardOf(data,call){
-  const named=(call.label||"").match(/\b[A-Z][A-Z0-9]{0,11}-\d{1,8}\b/g)||[];
-  const id=call.task||named.find(x=>data.cards.some(c=>c.id===x));
+  const line=[];
+  for(let c=call;c&&line.length<8;c=c.parent&&data.activity?.find(p=>p.run===call.run&&p.agent===c.parent))line.push(c);
+  let id;
+  for(const c of line){
+    const named=((c.label||"").match(/\b[A-Z][A-Z0-9]{0,11}-\d{1,8}\b/g)||[]).filter(x=>data.cards.some(k=>k.id===x));
+    if(named.length){id=named.includes(c.task)?c.task:named[0];break;}
+  }
+  id??=line.find(c=>c.task)?.task;
   return id?data.cards.find(c=>c.id===id)||{id,title:""}:null;
 }
 /** The card a run works on, and a short title for it. */

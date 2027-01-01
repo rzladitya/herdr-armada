@@ -1,4 +1,4 @@
-"""Install or upgrade Armada 3.4.1 (formerly Mission Control) for Herdr App 0.1.21 on Windows, with a backup that can be restored.
+"""Install or upgrade Armada 3.4.2 (formerly Mission Control) for Herdr App 0.1.21 on Windows, with a backup that can be restored.
 
 py -3 -I -X utf8 install.py                      install, or upgrade from an earlier Armada or Mission Control v2
 py -3 -I -X utf8 install.py --restore <backup>   put the previous mods, layout and launcher back
@@ -93,7 +93,7 @@ def install(dest):
     preflight()
     if dest.exists() and not same(SOURCE,dest):raise FileExistsError(f"{dest} sudah ada dengan isi berbeda. Pindahkan dahulu.")
     before=status()["layout"];programs=read(APP/"programs.json")["programs"]
-    backup=APP.parent/"herdr-app-backups"/time.strftime("%Y%m%d-%H%M%S-before-armada-3.4.1");backup.mkdir(parents=True)
+    backup=APP.parent/"herdr-app-backups"/time.strftime("%Y%m%d-%H%M%S-before-armada-3.4.2");backup.mkdir(parents=True)
     shutil.copy2(APP/"programs.json",backup/"programs.json")
     for name in ("work.sqlite3","agents.sqlite3"):
         if (DATA/name).is_file():
@@ -143,7 +143,7 @@ def restore(backup):
 
 if __name__=="__main__":
     a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
-    a.add_argument("--dest",type=Path,default=Path.home()/"Documents/Armada-3.4.1")
+    a.add_argument("--dest",type=Path,default=Path.home()/"Documents/Armada-3.4.2")
     a.add_argument("--restore",type=Path)
     o=a.parse_args()
     restore(o.restore.resolve(strict=True)) if o.restore else install(o.dest.resolve())
