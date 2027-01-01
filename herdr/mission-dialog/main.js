@@ -1,7 +1,7 @@
-// Dialogs: new session, new task, one card, Decision Inbox, deleting a profile, and profile history.
+// Dialogs: new session, new task, one card, Decision Inbox, ending a terminal, deleting a profile, and profile history.
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
-import { checking, closeOverlay, props, setShared, spaces, theme } from "herdr";
+import { checking, closeOverlay, props, run, setShared, spaces, theme } from "herdr";
 import { alert, board, button, clickable, clock, context, dot, ellipsis, entry, fg, follow, gates, icon, input, localPath, mergeable, newSession, openFile, phaseOf, phases, profiles, pullOf, row, short, stages, tone, waits } from "./ui.js";
 
 const LABELS=[["recommendation","Rekomendasi"],["scope","Ruang lingkup"],["alternative","Alternatif"],["risk","Risiko"],["evidence","Bukti"]];
@@ -206,6 +206,8 @@ export default class MissionDialog extends View {
     if(this.view==="card")return this.card(data);
     if(this.view==="inbox")return this.inbox(data);
     if(this.view==="remove")return this.remove();
+    if(this.view==="end")return this.frame("Akhiri "+this.p.name+"?",[fg("Menutup terminal ini menghentikan programnya, termasuk pekerjaan yang sedang berjalan.",t.foreground,13)],
+      [this.cancel(),button("end-go","Akhiri",()=>{run("pane.close",{pane:this.p.pane});this.close();},{kind:"danger"})]);
     return this.versions();
   }
 }

@@ -1,6 +1,6 @@
 # Panduan Armada 3.3
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.3.1**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.3.2**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -16,6 +16,8 @@ Satu layar untuk satu tim: Projects dan sesi di kiri, terminal di tengah, Explor
 Dari terminal, ketik **`atlas`** di folder proyek atau subfolder mana pun di dalamnya. Atlas terbuka di tab yang sama untuk proyek itu. `claude` tetap membuka Claude Code biasa: tanpa tim, penjaga dan Board. Bila itu terjadi di sebuah proyek, header terminal menampilkan **Claude biasa, bukan Atlas** dengan tombol **Buka Atlas**.
 
 Explorer menandai perubahan seperti VS Code: **M** diubah, **U** baru dan belum dilacak Git, **A** baru dan sudah di-stage, **!** konflik. Folder yang berisi perubahan mendapat titik, dan berkas yang diabaikan Git berwarna abu-abu. Berkas yang dihapus ada di panel Changes.
+
+Klik sebuah berkas untuk melihat isinya di bawah Explorer. Dari sana, **Split** membukanya di kanan terminal untuk dibaca atau disunting sambil bekerja, dan **Edit ↗** membukanya di tab sendiri. Di samping terminal cukup satu berkas: berkas berikutnya menggantikannya, kecuali masih ada suntingan yang belum disimpan. Tutup dengan **×** di header berkas. Bila ada suntingan yang belum disimpan, tekan dua kali. **×** di header terminal yang sedang menjalankan program, termasuk Atlas, bertanya dulu. Pintasan Herdr Ctrl+Shift+X menutup panel yang bergaris oranye tanpa bertanya, termasuk terminal Atlas.
 
 ## Agent Manager
 
