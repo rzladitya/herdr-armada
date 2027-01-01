@@ -2,6 +2,18 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.4.0] - 2027-01-01
+
+### Added
+- Activity lists agents by card, with the number finished for each card. Agents at work are always on top, then the newest. A menu changes the order to **Terbaru** (newest), **Terlama** (oldest) or **Durasi** (duration), and is remembered. Cards fold; the card in use is open.
+- Whatever runs now pulses softly: in Activity, on the Mission Map and on the Kanban Board. A card on the Board says **2 agent aktif** or **Atlas bekerja**. Cards that wait for your decision stay yellow and still.
+
+### Changed
+- Mission Map follows a card through its phases, from Discovery to Operate, with your decisions (G1, G2, G3) between them. Each agent is listed in the phase it worked in. Work that went back shows as **Putaran 2**. Earlier cards of the session can be chosen. The old map spread agents over columns that had no meaning.
+
+### Fixed
+- The count of finished agents in Activity mixed all cards of a session under the title of one card.
+
 ## [3.3.2] - 2027-01-01
 
 ### Fixed

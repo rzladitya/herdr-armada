@@ -109,7 +109,7 @@ def small(w):
     (w.p/'src/app.py').write_text('a=4\n'); assert 'src/app.py' in w.do('finish','selesai',refuse='kode berubah'); (w.p/'src/app.py').write_text('a=3\n')
     # Committing the reviewed code changes nothing about its content.
     w.git('add','src'); w.git('commit','-qm','ubah'); w.do('next',refuse='fase terakhir'); w.do('finish','review lulus'); assert w.c['stage']=='done'
-    snap=w.call('snapshot')['cards'][0]; assert snap['route']==['build','verify'] and [d['name'] for d in snap['docs']]==['review.md'] and snap['left']==[]
+    snap=w.call('snapshot')['cards'][0]; assert snap['route']==['build','verify'] and snap['ends']=={} and [s['phase'] for s in snap['steps']]==['build','verify','build','verify'] and [d['name'] for d in snap['docs']]==['review.md'] and snap['left']==[]
 
 def medium(w):
     """Size M: G2 and G3, bound to the exact documents, then live."""
@@ -129,6 +129,7 @@ def medium(w):
     w.do('back','design','Desain keliru'); assert w.c['gates']=={},'going back withdraws the decision'; assert w.decide()=='G2'; w.do('next'); w.do('next'); w.do('next')
     w.do('triage','S',refuse='hanya bisa dinaikkan'); w.do('triage','M','--until','readiness',refuse='hanya bisa diperpanjang'); assert w.decide()=='G3'; w.do('next')
     w.do('next',refuse='rollout.md'); w.fill('rollout.md'); w.do('finish','x',refuse='masih di fase rollout'); w.do('next'); w.fill('outcome.md'); w.do('finish','Hasil diukur'); assert w.c['stage']=='done'; w.do('reopen',refuse='selesai lewat alurnya')
+    snap=w.call('snapshot')['cards'][0]; assert snap['ends']=={'design':'G2','readiness':'G3'} and [s['phase'] for s in snap['steps']]==['discovery','design','build','verify','readiness','design','build','verify','readiness','rollout','operate'],snap['steps']
 
 def large(w):
     """Size L adds G1, a threat model and a security review. A project without a service may stop at readiness."""

@@ -1,6 +1,6 @@
 # Panduan Armada 3.3
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.3.2**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.4.0**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -132,6 +132,9 @@ Bila penjaga gagal berjalan, tool ikut ditolak. Penjaga membaca perintah sebelum
 
 ## Membaca aktivitas
 
+- **Yang berdenyut sedang bekerja.** Titik dan garis tepinya meredup dan menyala di Activity, Mission Map dan Kanban Board. Kartu di Board menulis **2 agent aktif**, atau **Atlas bekerja** bila Atlas sendiri yang sedang mengerjakan. Kuning dan diam berarti menunggu keputusan Anda.
+- **Activity** mengelompokkan agent per kartu, lengkap dengan hitungan selesainya. Kartu yang sedang dipakai terbuka; yang lain terlipat, klik untuk membukanya. Agent yang aktif selalu paling atas. Sisanya mengikuti pilihan di kanan atas: **Terbaru**, **Terlama** atau **Durasi**. Pilihan itu diingat.
+- **Mission Map** menunjukkan perjalanan satu kartu dari fase pertama sampai terakhir. Tanda centang berarti fase sudah lewat, kotak menandai fase sekarang, dan **G1**, **G2**, **G3** adalah keputusan Anda: hijau sudah disetujui, kuning menunggu Anda. Setiap agent ada di fase tempat ia bekerja. Bila pekerjaan kembali ke fase sebelumnya, agent-nya ditandai **Putaran 2**. Pilih kartu lain dari daftar di atas peta. Pada panel yang lebar, setiap fase menjadi satu kolom.
 - **Aktif** berarti panggilan dimulai dan belum melapor. **Menunggu** berarti sudah diminta tetapi belum dimulai. **Selesai** berarti Claude Code mencatat akhir panggilan; itu tidak menilai mutu hasilnya. **Tanpa hasil** berarti sesi ditutup lebih dahulu. Setelah satu jam tanpa kabar, status menjadi **Belum pasti**.
 - **Dilanjutkan** berarti Atlas meneruskan engineer yang sama untuk memperbaiki pekerjaannya di kartu yang sama. Barisnya kembali **Aktif**, dan durasinya dihitung dari saat dilanjutkan.
 - **Sementara** berarti induk panggilan belum terbukti. Tandanya hilang setelah Claude mengembalikan ID anak.

@@ -12,6 +12,10 @@ export const icon=(name,color,size=14)=>svg("mods/workspace-chrome/"+name+".svg"
 export const dot=(color,size=7)=>div().size(size).rounded(size/2).flex_none().bg(color);
 export const row=(h=32)=>h_flex().h(h).flex_none().items_center().gap(8);
 export const stop=(_e,cx)=>cx.stop_propagation();
+/** Work in progress breathes; the text beside it stays still. Herdr draws this by itself, so no timer redraws the window. */
+export const pulse=(el,on=true)=>on?el.loop("opacity",{from:1,to:.2,period:1600}):el;
+/** A breathing outline over a box that is `relative()`. */
+export const halo=(color,radius=6)=>pulse(div().absolute().inset_0().rounded(radius).border_1().border_color(color));
 export const clickable=(el,id,fn)=>el.id(id).cursor_pointer().hover(s=>s.bg(theme().hover))
   .on_click((e,cx)=>{fn(cx,e);cx.notify();});
 /** kind: "primary", "danger", "quiet" or "" */
@@ -44,10 +48,10 @@ export const check=(id,label,on,fn,off=false)=>{
     .child(div().child(label));
 };
 /** A dropdown. `view.menu` names the open one; options are [value, label]. */
-export const picker=(view,id,options,value,fn)=>{
+export const picker=(view,id,options,value,fn,{h=34,min=210}={})=>{
   const t=theme(),open=view.menu===id,at=options.findIndex(o=>o[0]===value);
   const choose=(v,cx)=>{view.menu=null;if(v!==value)fn(v,cx);cx.notify();};
-  const trigger=Button.new(id).flex().w_full().h(34).px(9).items_center().rounded(6).bg(t.background).border_1()
+  const trigger=Button.new(id).flex().w_full().h(h).px(9).items_center().rounded(6).bg(t.background).border_1()
     .border_color(open?t.accent:t.input).text_size(12.5).text_color(t.foreground).focus(s=>s.border_color(t.accent))
     .on_click((_e,cx)=>{view.menu=open?null:id;cx.notify();})
     .on_key_down((e,cx)=>{
@@ -58,7 +62,7 @@ export const picker=(view,id,options,value,fn)=>{
     .child(div().flex_1().min_w(0).truncate().child(options[at]?.[1]??String(value))).child(icon("chevron-down",t.muted,13));
   const popup=Popup.new(id+"-popup",trigger).anchor("top_left");
   if(open){
-    const list=v_flex().id(id+"-list").h(Math.min(330,options.length*29+10)).overflow_y_scrollbar().p(4).min_w(210).rounded(7).bg(t.popover).border_1().border_color(t.input).shadow_lg()
+    const list=v_flex().id(id+"-list").h(Math.min(330,options.length*29+10)).overflow_y_scrollbar().p(4).min_w(min).rounded(7).bg(t.popover).border_1().border_color(t.input).shadow_lg()
       .on_mouse_down_out((_e,cx)=>{if(view.menu===id){view.menu=null;cx.notify();}});
     for(const [v,label] of options)list.child(row(29).px(8).rounded(5).id(id+"-"+v).cursor_pointer().text_size(12.5)
       .text_color(t.foreground).when(v===value,x=>x.bg(t.selected)).hover(s=>s.bg(t.hover))
@@ -217,6 +221,56 @@ export function tree(calls){
   };
   for(const c of calls)if(!calls.some(p=>p.agent&&p.agent===c.parent&&p!==c))visit(c,0);
   for(const c of calls)visit(c,0);
+  return out;
+}
+const atWork=c=>callState(c)==="working";
+/** The card a call is listed under: its own, else its parent's. One that Claude asked for but has not started goes with its session. */
+function homeOf(data,call){
+  for(let c=call,n=0;c&&n<8;n++){
+    const own=cardOf(data,c),up=c.parent;
+    if(own)return own.id;
+    c=up&&data.activity.find(p=>p.run===call.run&&p.agent===up);
+  }
+  return call.state==="waiting"&&data.assignments.filter(a=>a.run===call.run).at(-1)?.id||"";
+}
+/** The calls of a run by card: the card in use first, then the one worked on last. */
+export function byCard(data,run){
+  const now=brief(data,run).id,groups=new Map(now?[[now,[]]]:[]);
+  for(const c of callsOf(data,run)){const id=homeOf(data,c);groups.set(id,[...groups.get(id)||[],c]);}
+  const last=g=>Math.max(0,...g.calls.map(since));
+  return [...groups].map(([id,calls])=>({id,calls,card:data.cards.find(c=>c.id===id)||null}))
+    .sort((a,b)=>(b.id===now)-(a.id===now)||last(b)-last(a));
+}
+export const SORTS=[["new","Terbaru"],["old","Terlama"],["long","Durasi"]];
+/** Calls at work first, then calls that wait, then the rest in the chosen order. A parent is at work while its child is. */
+export function arrange(calls,how="new"){
+  const rank=(c,seen)=>{
+    if(seen.has(c))return 0;
+    seen.add(c);
+    return Math.max({working:2,waiting:1,unknown:1}[callState(c)]||0,...calls.filter(k=>c.agent&&k.parent===c.agent).map(k=>rank(k,seen)));
+  };
+  const ranks=new Map(calls.map(c=>[c,rank(c,new Set())]));
+  const by=how==="old"?(a,b)=>since(a)-since(b):how==="long"?(a,b)=>(callTime(b)||0)-(callTime(a)||0):(a,b)=>since(b)-since(a);
+  return [...calls].sort((a,b)=>ranks.get(b)-ranks.get(a)||by(a,b));
+}
+/** The phase of its card that a call worked in, and which visit to that phase it was. */
+export function phaseAt(card,call){
+  const visits={};let hit=null;
+  for(const s of card.steps){
+    visits[s.phase]=(visits[s.phase]||0)+1;
+    if(!hit||Date.parse(s.at)<=since(call))hit={phase:s.phase,round:visits[s.phase]};
+  }
+  return hit&&card.route.includes(hit.phase)?hit:{phase:card.route[0],round:1};
+}
+/** Atlas itself is at work: its terminal is busy and none of its agents is. */
+export const leadBusy=(space,data,run)=>!data.activity.some(c=>c.run===run&&atWork(c))&&
+  tabsOf(space,data).some(x=>x.session?.run===run&&x.pane?.status==="working");
+/** Who works on which card now: card ID to "2 agent aktif" or "Atlas bekerja". */
+export function workers(space,data){
+  const count={},out={};
+  for(const c of data.activity)if(atWork(c)){const id=homeOf(data,c);count[id]=(count[id]||0)+1;}
+  for(const s of data.sessions)if(!s.ended&&leadBusy(space,data,s.run))out[brief(data,s.run).id]=short(data.team.lead)+" bekerja";
+  for(const id in count)out[id]=count[id]+" agent aktif";
   return out;
 }
 const localId=t=>t&&!String(t).includes("/")?String(t):null;
