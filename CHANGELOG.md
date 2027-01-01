@@ -2,6 +2,18 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.3.2] - 2027-01-01
+
+### Fixed
+- A file opened with **Split** in the Explorer could not be closed with the mouse. Its header now always shows enlarge and close. Close asks for a second press while the file has unsaved changes. Other Armada pages have the same buttons when they share a tab.
+- The header of such a file showed the name of the tab. It now shows the file and its folder.
+- **Split** opened the same file again on every click, and halved the terminal each time. A file that is already open beside the terminal is now selected instead.
+- **×** on a terminal ended Atlas, or any other running program, without asking. It now asks first. An empty shell still closes at once.
+
+### Changed
+- **Split** opens the file to the right of the terminal, not below it. The next file takes its place. A file with unsaved changes stays, and the next one opens below it.
+- The editor has one bar below the code instead of one above and one below, so more of the code is visible.
+
 ## [3.3.1] - 2027-01-01
 
 ### Fixed

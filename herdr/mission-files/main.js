@@ -58,6 +58,8 @@ const key = () => JSON.stringify(location());
 const under = (root, path) => `${root.endsWith("/") ? root : root + "/"}${path}`;
 const LANG = { ts: "js", tsx: "js", mts: "js", cts: "js", jsx: "js", mjs: "js", toml: "yaml", jsonc: "json", svelte: "html", vue: "html" };
 const PER_FOLDER = 500, TOTAL = 5000;
+// Armada's editors list their files with unsaved changes here.
+const unsaved = globalThis[Symbol.for("mission.unsaved")] ??= new Map();
 
 // The letters, colors and folder rules of VS Code's explorer.
 const MARKS = { "!": "Conflict", M: "Modified", T: "Type changed", D: "Deleted", A: "Added", U: "Untracked" };
@@ -281,11 +283,34 @@ export default class Files extends View {
     });
   }
 
-  edit(path,split=false) {
+  edit(path) {
     if (this.on || !path) return;
-    const file={mod:"mission-editor",props:{file:under(this.root,path),relative:path}};
-    if(split)run("pane.split",{direction:"down", ...file});
-    else run("tab.new", { name:path.split("/").pop(), space:location().space, ...file });
+    run("tab.new", { name:path.split("/").pop(), space:location().space, mod:"mission-editor", props:{file:under(this.root,path),relative:path} });
+  }
+
+  /** Opens a file to the right of the terminal. The next file takes its place, unless it has unsaved changes: then it opens below.
+   *  The pane's name is the file's full path, which Herdr keeps with the tab; the header shows it and this finds it again. */
+  beside(path, cx) {
+    if (this.on || !path || this.splitting) return;
+    const file = under(this.root, path), name = file.replace(/\\/g, "/"), tab = spaces().find(s => s.active)?.tabs.find(t => t.active)?.id;
+    const own = panes().filter(p => p.tab === tab), files = own.filter(p => p.mod === "mission-editor" && p.name), same = files.find(p => p.name === name);
+    if (same) return run("pane.focus", { pane: same.pane });
+    const clean = p => ![...unsaved.values()].includes(p.name), old = files.find(clean);
+    const next = old || files.at(-1) || own.find(p => p.terminal && p.focused) || own.find(p => p.terminal) || own[0];
+    if (!next) return;
+    const before = new Set(own.map(p => p.pane));
+    this.splitting = true;
+    run("pane.split", { pane: next.pane, direction: !old && files.length ? "down" : "right", mod: "mission-editor", props: { file, relative: path } });
+    cx.spawn(async cx => {
+      try {
+        let made;
+        for (let i = 0; i < 60 && !made; i++) { await cx.sleep(50); made = panes().find(p => p.tab === tab && p.mod === "mission-editor" && !before.has(p.pane)); }
+        if (!made) return;
+        run("pane.rename", { pane: made.pane, name });
+        // Herdr gives a closed pane's room to the one before it, so the new file goes there first.
+        if (old && clean(old)) { run("pane.swap", { pane: made.pane, target: old.pane }); run("pane.close", { pane: old.pane }); }
+      } finally { this.splitting = false; }
+    });
   }
 
   rows(prefix, depth, out, t, faded = false) {
@@ -338,7 +363,7 @@ export default class Files extends View {
         .child(svg("mods/files/file.svg").size(14).text_color(t.accent))
         .child(div().min_w(0).flex_1().truncate().font_semibold().child(this.file))
         .when(!this.on && !!this.code, row=>row.child(div().id("split").px(7).py(4).rounded(4).bg(t.raised).text_color(t.muted).cursor_pointer()
-          .hover(s=>s.bg(t.hover)).on_click(()=>this.edit(this.file,true)).child("Split"))
+          .hover(s=>s.bg(t.hover)).tooltip("Buka di kanan terminal").on_click((_e,cx)=>this.beside(this.file,cx)).child("Split"))
           .child(div().id("edit").px(9).py(4).rounded(4).bg(t.raised).text_color(t.accent).cursor_pointer()
           .hover(s=>s.bg(t.hover)).on_click(()=>this.edit(this.file)).child("Edit ↗"))))
         .child(this.code

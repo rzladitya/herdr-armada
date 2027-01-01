@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {spawn,spawnSync} from "node:child_process";
 import assert from "node:assert/strict";
 const base=fileURLToPath(new URL("../",import.meta.url)),src=join(base,"herdr"),win=process.platform==="win32";
-const PY=win?["py","-3"]:["python3"],PARTS={shared,projects,workspace,task,explorer,dialogs,phases,pull,manager,access,engine,editor};
+const PY=win?["py","-3"]:["python3"],PARTS={shared,projects,workspace,task,explorer,split,dialogs,phases,pull,manager,access,engine,editor};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 if(!process.argv[2]){
@@ -216,6 +216,8 @@ async function task(){
   H.shared["mission.agent.s1"]={key:"lama/bebas"};u.stale();const free=await open("mission-agent",{space:"s1"});assert.match(free.draw(),/Tugas\nTidak terkait kartu/);assert(!free.ids().includes("detail-card"));
 }
 
+/** Lets tasks sleep for real, as the Explorer needs. */
+const ticking=()=>Object.assign(cx,{sleep:wait,spawn(f){const s={done:false};Promise.resolve(f(cx)).catch(e=>{H.failed=e;}).finally(()=>s.done=true);return {is_done:()=>s.done,cancel(){}};}});
 async function explorer(){
   // Windows spells the folder with backslashes and Git with slashes. The marks have to meet anyway, also below the repository root.
   const top=project("Contoh é"),git=(...a)=>{const r=spawnSync("git",["-c","user.name=uji","-c","user.email=uji@example.invalid","-c","core.autocrlf=false",...a],{cwd:top,encoding:"utf8"});assert.equal(r.status,0,a+r.stderr);};
@@ -227,7 +229,7 @@ async function explorer(){
   put("web/src/a.js","y\n");put("web/src/baru.js");put("web/baru/dalam/n.js");put("web/siap.js");git("add","web/siap.js");put("web/siap2.js");git("add","web/siap2.js");put("web/siap2.js","z\n");
   rmSync(join(top,"web/hapus/h.js"));put("web/hapus/sisa.js");git("add","web/hapus/sisa.js");git("reset","-q","--","web/hapus/sisa.js");rmSync(join(top,"web/hapus/sisa.js"));put("luar.txt","y\n");
   put("web/node_modules/p/i.js");put("web/.env");
-  Object.assign(cx,{sleep:wait,spawn(f){const s={done:false};Promise.resolve(f(cx)).catch(e=>{H.failed=e;}).finally(()=>s.done=true);return {is_done:()=>s.done,cancel(){}};}});
+  ticking();
   const web=win?join(top,"web").replaceAll("/","\\"):join(top,"web");H.spaces=[{...space("s1",web,[{id:"t0",name:"Terminal",active:true}],true),folder:web}];
   const files=await open("mission-files",{bare:true}),until=async f=>{for(let i=0;i<400&&!f();i++)await wait(25);assert(f(),files.draw()+files.v.error);};
   await until(()=>files.at("file-src")?.tip&&files.v.ignored.size);
@@ -247,6 +249,47 @@ async function explorer(){
   // Back to clean: the marks go away by themselves.
   put("web/src/a.js");rmSync(join(top,"web/src/baru.js"));files.v.context.pollAt=0;files.v.context.catchUp=true;await until(()=>{for(const t of H.timers)t(cx);return !files.at("file-src").tip;});
   assert.deepEqual(row("src/a.js"),["","#foreground",undefined]);
+}
+
+/** A file beside the terminal: where it opens, what its header says, and that it can be closed without losing work. */
+async function split(){
+  ticking();const p=project("Nusantara");mkdirSync(p+"/docs");for(const f of ["a.md","docs/b.md","c.md"])writeFileSync(p+"/"+f,"isi\n");H.disk="isi\n";
+  H.spaces=[space("s1",p,[{id:"t0",name:"Terminal",active:true}],true)];H.panes=[{pane:"p0",tab:"t0",terminal:"7",title:"Atlas",focused:true,room:1}];
+  // Herdr answers pane commands a moment later. Splitting halves a pane; closing gives its room to the one before it.
+  let n=0;const act=(cmd,a)=>{const i=H.panes.findIndex(x=>x.pane===a.pane);assert(i>=0,cmd+" on a pane that is gone: "+a.pane);
+    if(cmd==="split"){const at={pane:"n"+ ++n,tab:"t0",mod:a.mod,title:a.mod,name:null,room:H.panes[i].room/=2};setTimeout(()=>H.panes.splice(i+1,0,at),70);}
+    if(cmd==="rename")H.panes[i].name=a.name;if(cmd==="close"){const [x]=H.panes.splice(i,1);if(i)H.panes[i-1].room+=x.room;}
+    if(cmd==="swap"){const j=H.panes.findIndex(x=>x.pane===a.target),r=[H.panes[i].room,H.panes[j].room];[H.panes[i],H.panes[j]]=[H.panes[j],H.panes[i]];[H.panes[i].room,H.panes[j].room]=r;}
+    if(cmd==="focus")H.panes.forEach(x=>{x.focused=x.pane===a.pane;});};
+  const push=H.calls.push;H.calls.push=function(c){if(c[0]==="run"&&c[1].startsWith("pane."))act(c[1].slice(5),c[2]);return push.call(this,c);};
+  const files=await open("mission-files",{bare:true}),until=async(f,why)=>{for(let i=0;i<800&&!f();i++)await wait(25);assert(f(),why+"\n"+JSON.stringify(H.panes)+files.v.error);};
+  const beside=async f=>{if(f.includes("/")&&!files.at("file-"+f)){await files.click("file-docs");await until(()=>files.at("file-"+f),f);}
+    await files.click("file-"+f);await until(()=>files.at("split")&&files.v.file===f,f);await files.click("split");await until(()=>!files.v.splitting,"split");return H.panes.map(x=>x.name?.slice(p.length+1)||x.pane);};
+  await until(()=>files.at("file-a.md"),"list");
+  assert.deepEqual(await beside("a.md"),["p0","a.md"]);assert.deepEqual([last("pane.split").pane,last("pane.split").direction],["p0","right"],"to the right of the terminal");
+  assert.equal(last("pane.split").props.relative,"a.md");
+  // The same file is shown again, not opened twice. Another file takes the place of the first.
+  assert.deepEqual(await beside("a.md"),["p0","a.md"]);assert.equal(n,1);assert.equal(last("pane.focus").pane,"n1");
+  assert.deepEqual(await beside("docs/b.md"),["p0","docs/b.md"]);assert.equal(last("pane.split").pane,"n1");assert.equal(last("pane.close").pane,"n1");assert.deepEqual(H.panes.map(x=>x.room),[.5,.5],"the next file is as wide as the one before");
+  // Its header names the file, not the tab, and has the buttons without hovering.
+  let head=await open("mission-pane",{pane:"n2"});assert.match(head.draw(),/^b\.md\ndocs$/);assert(head.at("zn2")&&head.at("xn2"));
+  // Unsaved work is never replaced, and × asks first.
+  const edit=await open("mission-editor",{file:p.replaceAll("/","\\")+"/docs/b.md",relative:"docs/b.md"});edit.v.editor.set_value("baru\n");assert.match(edit.draw(),/Belum disimpan/);
+  assert.deepEqual(await beside("a.md"),["p0","docs/b.md","a.md"]);assert.deepEqual([last("pane.split").pane,last("pane.split").direction],["n2","down"]);
+  assert.deepEqual(await beside("c.md"),["p0","docs/b.md","c.md"],"the one without changes is replaced");
+  assert.match(await head.click("xn2"),/Tekan × lagi untuk membuang/);assert(H.panes.some(x=>x.pane==="n2"),"one press keeps the file");
+  await edit.click("save");assert.equal(H.disk,"baru\n");assert(!/Tekan ×/.test(head.draw()),"saved, so nothing to ask");
+  edit.v.editor.set_value("lagi\n");head=await open("mission-pane",{pane:"n2"});await head.click("xn2");await head.click("xn2");assert(!H.panes.some(x=>x.pane==="n2"),"two presses close it");
+  await edit.v.close();head=await open("mission-pane",{pane:H.panes[1].pane});await head.click("x"+H.panes[1].pane);assert.deepEqual(H.panes.map(x=>x.pane),["p0"],"one press when all is saved");
+  // The terminal's own × is now under the pointer. It asks before it ends a program; an empty shell closes at once.
+  Object.assign(H.panes[0],{program:{key:"claude",agent:true,name:"Claude Code"}});head=await open("mission-pane",{pane:"p0"});head.v.hovered=true;const closed=()=>H.calls.filter(c=>c[1]==="pane.close").length,was=closed();
+  await head.click("xp0");assert.equal(closed(),was);const ask=H.overlays.at(-1).props;assert.deepEqual([ask.view,ask.pane,ask.name],["end","p0","Claude Code"]);
+  const end=await open("mission-dialog",ask);await end.click("dialog-cancel");assert.equal(closed(),was);H.overlays.push("end");await end.click("end-go");assert.equal(closed(),was+1);assert.equal(H.panes.length,0);
+  H.panes=[{pane:"p0",tab:"t0",terminal:"7",room:1,program:{key:"shell",shell:true,name:"powershell"}},{pane:"p2",tab:"t0",terminal:"8",room:1,program:{key:"shell",shell:true,name:"powershell"}}];head=await open("mission-pane",{pane:"p2"});head.v.hovered=true;await head.click("xp2");assert.equal(H.panes.length,1);
+  // A page alone in its tab is closed with the tab. Beside another pane it has the buttons too, and only the first pane takes the tab's name.
+  H.panes=[{pane:"e0",tab:"t0",mod:"mission-editor",title:"mission-editor",name:null}];head=await open("mission-pane",{pane:"e0"});assert(!head.at("xe0"));assert.match(head.draw(),/^Terminal\n/);
+  H.panes.push({pane:"e1",tab:"t0",mod:"mission-editor",title:"mission-editor",name:null},{pane:"e2",tab:"t0",mod:"mission-manager",title:"mission-manager",name:null});
+  assert(head.at("xe0"));assert.match((await open("mission-pane",{pane:"e1"})).draw(),/^Berkas\n/);assert((await open("mission-pane",{pane:"e2"})).at("xe2"));
 }
 
 async function dialogs(){
