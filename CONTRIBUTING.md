@@ -10,7 +10,7 @@ Issues and pull requests are welcome, in English or Indonesian.
 
 Things to know:
 
-- `herdr/mission-desk/ui.js` is copied into six other mods, because Herdr does not allow imports between mods. Edit the one in `mission-desk`, then copy it. A test checks that they are the same.
+- `herdr/mission-desk/ui.js` is copied into six other mods, because Herdr does not allow imports between mods. Edit the one in `mission-desk`, then copy it. A test checks that they are the same. `herdr/mission-editor/md.js` is copied into `mission-files` in the same way.
 - The Python services use only the standard library and must keep working on Python 3.9.
 - `herdr-app check herdr/<mod>` validates a mod. It also writes `*.d.ts` and `jsconfig.json` files, which Git ignores.
 - Never put real project names, paths, email addresses or keys in tests, documents or screenshots.

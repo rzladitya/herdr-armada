@@ -15,6 +15,7 @@ Armada adalah layout dan kumpulan mod untuk Herdr App. Anda menulis tujuan kepad
 - **Kanban Board dan Inbox.** Satu kartu, satu branch, satu pull request. Tidak ada yang di-push atau di-merge sebelum Anda menekan tombolnya.
 - **Penjaga pada setiap tool.** Agent tidak bisa push, merge, deploy, membaca `.env`, atau mengubah berkas di luar perannya.
 - **Explorer dengan tanda Git.** `M`, `U`, `A` dan `!` seperti di VS Code.
+- **Pembaca Markdown.** Rencana dan spesifikasi tampil rapi, dengan daftar isi, pencarian, kode berwarna dan tautan yang bisa diklik. Isinya ikut berubah saat agent menulis.
 - **CLI lain.** Sebuah role bisa memakai Codex atau OpenCode sebagai ganti Claude Code.
 
 ![Kanban Board dengan kartu yang menunggu keputusan](docs/images/board.png)
