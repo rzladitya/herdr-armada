@@ -380,7 +380,7 @@ async function phases(){
   const way="Discovery\nG1\nDesign\nG2\nBuild\nVerify\nReadiness\nG3\nRollout\nOperate",plain=()=>map.draw().replace(/00:\d\d/g,"T").split("Logs\n")[1].replace("1 agent aktif\n↻\n","");
   const agents="Security Engineer\nAktif · T\nSolution Architect\nSelesai · T",top="◆ Atlas · Mission Lead\nRS-1 · Ekspor CSV\nDikerjakan\n";
   assert.equal(plain(),top+way+"\nDesign\n"+agents,"the whole way in one line, then the phase at work");
-  map.v.width=2000;assert.equal(plain(),top+way.replace("Design\n","Design\n"+agents+"\n"),"a column for each phase");map.v.width=520;
+  map.v.width=800;assert.equal(plain(),top+way.replace("Design\n","Design\n"+agents+"\n"),"a column for each phase");map.v.width=520;
   assert.match(map.at("gate-G1").tip,/Disetujui/);assert(!/Disetujui\.$/.test(map.at("gate-G2").tip));assert(!map.at("gate-G2").on.click);
   go("back","discovery","Ruang lingkup berubah");await see();assert.equal(plain(),top+way+"\nDiscovery\nBelum ada agent pada fase ini\nDesign\n"+agents,"the current phase stays first");assert(!/Disetujui\.$/.test(map.at("gate-G1").tip),"going back withdraws the decision");
   go("ask",dir+"proposal.json");await see();assert.match(map.draw(),/Menunggu Anda/);assert(!/agent aktif/.test(board.draw()),"a card that waits for the person stays still");await map.click("gate-G1");assert.deepEqual([H.overlays.at(-1).props.view,H.overlays.pop().props.id],["inbox","RS-1"]);

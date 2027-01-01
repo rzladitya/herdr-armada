@@ -107,7 +107,7 @@ export default class MissionDesk extends View {
       return box;
     };
     // Each phase has its own column while they all fit. On a narrow panel the way is one line, and the agents follow below it, the current phase first.
-    const slim=s=>phases[s.phase].length*7+36,need=stops.reduce((n,s)=>n+(s.wide?132:slim(s))+(s.gate?40:20),0);
+    const slim=s=>phases[s.phase].length*6.5+20,need=stops.reduce((n,s)=>n+(s.wide?132:slim(s))+(s.gate?40:20),0);
     if(need<=this.width-26){
       const flow=h_flex().w_full().items_start().px(13).pb(13).gap(6);
       stops.forEach((s,i)=>{
