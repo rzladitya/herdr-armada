@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.4.2] - 2027-01-01
+
+### Fixed
+- An agent could be listed under the wrong card when its session had another card open. Activity, the Mission Map, the Kanban Board and the agent's page now go by the card that the title of the agent names, and use the recorded card only when the title names none. Agents that it calls in turn follow it. This also corrects agents that were recorded earlier.
+
 ## [3.4.1] - 2027-01-01
 
 ### Changed
