@@ -140,6 +140,9 @@ def custom(w):
 def access(w):
     """The prompt and the guard's rules both follow from the saved settings."""
     qa=w.text(w.a,"qa"); w.ok("hanya untuk `docs/mission/<ID>/`" in qa and "**Shell:** jalankan tes" in qa and "**Web:**" not in qa,"QA as shipped")
+    checks=[p["id"] for p in w.raw(w.a,"list")["profiles"] if "Bash" in p["tools"] and p["writes"]=="docs" and p["id"]!="lead"]
+    w.ok(set(checks)=={"qa","security","perf","eval"} and all("paling lama 5 menit" in w.text(w.a,i) for i in checks),("checkers limit their measurements",checks))
+    w.ok("paling lama 5 menit" not in w.text(w.a,"backend") and "5 menit per tugas" in w.text(w.a,"lead"),"engineers have no such limit, and Atlas knows it")
     rules=lambda p:json.loads((Path(w.raw(p,"build")["path"])/"catalog.json").read_text(encoding="utf-8"))
     w.ok(rules(w.a)["writes"]["qa"]=="docs" and rules(w.a)["writes"]["backend"]=="project","rules as shipped")
     w.ok("error" not in w.save(w.get("qa"),"project",writes="project",tools=["Read","Write","WebSearch"]),"change access")

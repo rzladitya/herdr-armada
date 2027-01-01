@@ -2,6 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.4.1] - 2027-01-01
+
+### Changed
+- Measurements, simulations and load tests by QA, Security, Performance and Evaluation take at most 5 minutes per task, unless Atlas names another limit. They estimate the duration first and start with the smallest sample that can answer the question. Project tests, builds and required checks do not count towards this limit and are never skipped for it.
+- Atlas asks for a measurement only when the result can change a decision, gives each one to a single role, and leaves heavy load tests to Performance.
+- When a card is checked again after a fix, all automated tests still run. Manual checks cover the earlier findings and what changed.
+
 ## [3.4.0] - 2027-01-01
 
 ### Added

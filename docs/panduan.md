@@ -1,6 +1,6 @@
 # Panduan Armada 3.3
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.4.0**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.4.1**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -84,6 +84,8 @@ Board menolak pindah fase atau selesai bila:
 - dokumen fase itu belum terisi, atau putusan pemeriksanya BLOKIR;
 - gerbangnya belum Anda setujui, atau dokumennya berubah setelah Anda setujui;
 - kode berubah setelah diperiksa. Pemeriksaan terikat pada isi kode saat diff diambil, bukan pada nama commit.
+
+**Lama pemeriksaan.** Quality, Security, Performance dan Evaluation membatasi pengukuran, simulasi dan uji beban sampai 5 menit per tugas, mulai dari sampel kecil. Tes proyek, build dan pemeriksaan wajib tidak dibatasi. Angka performa dari sampel kecil lebih kasar; bila Anda butuh yang teliti, minta Atlas menyebut batas yang lebih panjang atau memanggil Performance Engineer. Setelah perbaikan, semua tes otomatis dijalankan lagi, sedangkan pemeriksaan manual cukup pada temuan lama dan bagian yang berubah. Ini aturan di prompt, bukan batas yang ditegakkan penjaga.
 
 Board memeriksa bahwa bukti ada dan cocok dengan kodenya. Ia tidak menilai apakah isinya benar. Di proyek tanpa Git, pengikatan ke kode tidak tersedia.
 

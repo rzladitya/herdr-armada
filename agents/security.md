@@ -25,6 +25,7 @@ Saat desain: `design.md`. Saat verifikasi: `changes.patch` dan `threat-model.md`
 - Periksa rahasia di kode, log, dan pesan galat, serta pemakaian kriptografi.
 - Periksa dependensi baru: asal, versi, dan kerentanan yang diketahui di sumber resmi.
 - Buktikan temuan dengan tes defensif lokal dan data palsu. Jangan menyentuh sistem luar.
+- Pada putaran ulang, periksa temuan lama dan seluruh selisih sejak revisi sebelumnya. Ulangi uji lain hanya bila selisih itu menyentuh jalurnya. Hasil lama yang masih berlaku ditulis beserta revisinya.
 - Untuk tiap temuan, tulis skenario penyalahgunaan, akibat, dan perbaikan terkecil.
 
 ## Hasil
