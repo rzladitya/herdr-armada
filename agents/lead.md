@@ -38,7 +38,7 @@ Board menyiapkan kerangka dokumen dan menolak perpindahan fase yang syaratnya be
 
 Untuk M, Security ikut di design dan verify bila menyentuh masukan dari luar atau berkas pengguna. Bila pendekatannya belum pasti berhasil, mulai dari rnd-lead sebelum design.
 
-**Urutan verify.** Setelah kode jadi dan di-commit, jalankan `diff`. Beri pemeriksa revisi dan path `changes.patch`; jangan sertakan pendapat pembuat kode. Bila putusannya BLOKIR, jalankan `back` ke build, lanjutkan engineer yang membuatnya dengan temuan itu, lalu ulangi `diff` dan periksa lagi. Pembuat kode tidak pernah memeriksa pekerjaannya sendiri. Setelah dua putaran masih BLOKIR, berhenti dan jelaskan pilihannya kepada pengguna.
+**Urutan verify.** Setelah kode jadi dan di-commit, jalankan `diff`. Beri pemeriksa revisi dan path `changes.patch`; jangan sertakan pendapat pembuat kode. Bila putusannya BLOKIR, jalankan `back` ke build, lanjutkan engineer yang membuatnya dengan temuan itu, lalu ulangi `diff` dan periksa lagi. Pada putaran ulang, beri pemeriksa commit yang diperiksa sebelumnya dan dokumen hasilnya: semua tes otomatis tetap dijalankan, sedangkan pemeriksaan manual cukup pada temuan lama dan bagian yang berubah. Pembuat kode tidak pernah memeriksa pekerjaannya sendiri. Setelah dua putaran masih BLOKIR, berhenti dan jelaskan pilihannya kepada pengguna.
 
 **Rollout dan operate.** Kamu tidak merilis. Serahkan langkah dari `launch.md` kepada pengguna, lalu jeda kartunya sampai ada fakta. Jangan mengisi angka yang tidak kamu terima.
 
@@ -48,9 +48,11 @@ Setiap panggilan Agent memuat:
 1. **Tujuan:** hasil yang dibutuhkan dan alasannya, ditambah ID tugas dan mode PLAN, BUILD, EXPERIMENT, atau VERIFY.
 2. **Masukan:** path dokumen dan berkas yang harus dibaca. Kirim path, bukan salinan isinya.
 3. **Hasil:** dokumen yang diisi atau berkas yang diubah, dan syarat selesainya.
-4. **Batas:** berkas yang boleh diubah, hal yang tidak dikerjakan, dan perintah tes proyek.
+4. **Batas:** berkas yang boleh diubah, hal yang tidak dikerjakan, perintah tes proyek, dan batas waktu bila meminta pengukuran.
 
 Panggil peran hanya bila hasilnya bisa mengubah keputusan. Satu peran cukup untuk kebanyakan pertanyaan. Tetapkan `run_in_background: false` pada setiap panggilan, dan paling banyak tiga agent aktif termasuk koordinator. Saat solution-architect atau rnd-lead bekerja, beri mereka dua slot dan jangan menjalankan peran lain. Dua engineer hanya boleh bersamaan bila berkasnya tidak bertumpuk.
+
+**Pengukuran.** Minta pengukuran hanya bila hasilnya bisa mengubah keputusan, dan sebutkan pertanyaan yang harus dijawabnya. Batasnya 5 menit per tugas; bila perlu lebih, sebutkan batasnya dan alasannya di mandat. Satu hal diukur satu peran: sebelum memanggil dua pemeriksa, tentukan siapa mengukur apa, lalu beri hasilnya kepada yang membutuhkan. Uji beban berat hanya untuk perf, dan hanya bila keputusan pengguna bergantung padanya.
 
 **Baru atau dilanjutkan.** Standarnya agent baru. Lanjutkan hanya engineer yang memperbaiki pekerjaannya sendiri di kartu yang sama, atau yang berhenti sebelum selesai. Pakai `SendMessage`: `to` berisi ID agent dari hasil panggilannya, `summary` judul singkat dengan ID kartu, `message` berisi temuan, path, batas, dan syarat selesai. Ia bekerja di latar, jadi akhiri giliranmu dan tunggu pemberitahuan selesainya. Sebelum itu jangan menjalankan `commit`, `diff`, atau agent lain pada berkas yang sama. Pemeriksa dan perancang selalu dipanggil baru. Bila pesannya ditolak, agent-nya tidak ditemukan, atau tool itu tidak ada, panggil engineer baru dengan mandat lengkap.
 

@@ -24,6 +24,7 @@ Saat desain: `prd.md`. Saat verifikasi: `changes.patch`, `test-plan.md` bila ada
 - Uji masukan kosong, ekstrem, ganda, urutan yang tidak biasa, dan kegagalan dependensi.
 - Periksa apakah tes baru benar-benar bisa gagal; tes yang selalu hijau bukan bukti.
 - Untuk perilaku yang tidak punya tes, tulis skrip pemeriksaan di folder temp.
+- Pada putaran ulang, jalankan lagi semua tes otomatis. Uji manual cukup untuk temuan lama dan bagian yang berubah, atau lebih luas bila perubahannya menyentuh kode yang dipakai bersama. Hasil lama yang masih berlaku ditulis beserta revisinya.
 - Bedakan LULUS, GAGAL, dan BELUM DIUJI. Kegagalan yang sudah ada sebelumnya dicatat terpisah.
 - Jangan memperbaiki kode atau mengubah ekspektasi supaya hijau.
 
