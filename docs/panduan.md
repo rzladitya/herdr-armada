@@ -1,6 +1,6 @@
 # Panduan Armada 3.3
 
-**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.4.2**
+**Tim agent di Herdr, dipimpin Atlas. Windows · Herdr App 0.1.21 · plugin mission 3.5.0**
 
 Armada adalah nama baru Herdr Mission Control v2. Data, kartu dan profilnya sama. Nama teknis seperti `mission:lead`, `MISSION_*`, `docs/mission` dan `~/.herdr-mission` sengaja tidak berubah supaya sesi dan riwayat lama tetap terbaca.
 
@@ -17,7 +17,22 @@ Dari terminal, ketik **`atlas`** di folder proyek atau subfolder mana pun di dal
 
 Explorer menandai perubahan seperti VS Code: **M** diubah, **U** baru dan belum dilacak Git, **A** baru dan sudah di-stage, **!** konflik. Folder yang berisi perubahan mendapat titik, dan berkas yang diabaikan Git berwarna abu-abu. Berkas yang dihapus ada di panel Changes.
 
-Klik sebuah berkas untuk melihat isinya di bawah Explorer. Dari sana, **Split** membukanya di kanan terminal untuk dibaca atau disunting sambil bekerja, dan **Edit ↗** membukanya di tab sendiri. Di samping terminal cukup satu berkas: berkas berikutnya menggantikannya, kecuali masih ada suntingan yang belum disimpan. Tutup dengan **×** di header berkas. Bila ada suntingan yang belum disimpan, tekan dua kali. **×** di header terminal yang sedang menjalankan program, termasuk Atlas, bertanya dulu. Pintasan Herdr Ctrl+Shift+X menutup panel yang bergaris oranye tanpa bertanya, termasuk terminal Atlas.
+Klik sebuah berkas untuk melihat isinya di bawah Explorer. Dari sana, **Split** membukanya di kanan terminal untuk dibaca atau disunting sambil bekerja, dan **Edit ↗** (**Buka ↗** untuk Markdown) membukanya di tab sendiri. Di samping terminal cukup satu berkas: berkas berikutnya menggantikannya, kecuali masih ada suntingan yang belum disimpan. Tutup dengan **×** di header berkas. Bila ada suntingan yang belum disimpan, tekan dua kali. **×** di header terminal yang sedang menjalankan program, termasuk Atlas, bertanya dulu. Pintasan Herdr Ctrl+Shift+X menutup panel yang bergaris oranye tanpa bertanya, termasuk terminal Atlas.
+
+### Membaca Markdown
+
+Berkas `.md` langsung tampil rapi untuk dibaca, baik dari Explorer, di samping terminal, maupun dari Inbox. Tombolnya ada di bawah dokumen:
+
+- **Edit** menampilkan teks aslinya untuk disunting, dan **Baca** kembali ke tampilan rapi. Suntingan yang belum disimpan ikut terlihat saat membaca.
+- **Daftar isi** menampilkan semua judul. Klik satu judul untuk melompat ke sana. Di panel yang sempit, daftar ini menggantikan halaman sampai Anda memilih.
+- **Cari**, atau Ctrl+F, mencari kata, juga di dalam tabel dan kode. Enter maju ke hasil berikutnya, Esc menutup.
+- **Salin** di pojok kode menyalin isinya. Warna dan tombol ini ada pada 100 kode pertama dalam satu dokumen.
+
+Tautan ke berkas lain di proyek terbuka di tab baru, langsung di bagian yang dituju. Alamat web terbuka di browser. Tautan ke luar folder proyek dan jenis tautan lain tidak dibuka.
+
+Bila agent menulis ulang dokumen yang sedang terbuka, isinya berubah sendiri dalam beberapa detik. Suntingan Anda yang belum disimpan tidak pernah ditimpa; editor memberi tahu bahwa berkasnya juga berubah di disk.
+
+Gambar hanya tampil sebagai nama berkasnya, dan diagram Mermaid tampil sebagai kode.
 
 ## Agent Manager
 

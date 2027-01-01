@@ -2,6 +2,19 @@
 
 This project follows [Semantic Versioning](https://semver.org). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [3.5.0] - 2027-01-01
+
+### Added
+- Markdown files open for reading, from the Explorer, beside the terminal and from the Inbox. Headings, tables, checklists, quotes and front matter are laid out, and GitHub's callouts have a name and a color. **Edit** switches to the source and **Baca** back.
+- **Daftar isi** lists the headings of a document and jumps to them. It stands beside the page when there is room.
+- Code in a document is colored and has a **Salin** button that copies it.
+- Links work. Another file of the project opens in a tab, at the heading the link names, and a web address opens in the browser. Files outside the project and other kinds of links are refused with a message.
+- **Cari**, or Ctrl+F, finds words in the document, also in tables and code.
+- A document that an agent rewrites is updated on the screen by itself. Changes of yours that are not saved are never replaced; the editor says that the file changed.
+
+### Known limits
+- Pictures are shown as their name, and Mermaid diagrams as code.
+
 ## [3.4.2] - 2027-01-01
 
 ### Fixed

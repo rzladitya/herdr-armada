@@ -3,6 +3,7 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
 import { run, checking, spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props } from "herdr";
+import { draw, isMarkdown, parse, space, target } from "./md.js";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
@@ -204,6 +205,7 @@ export default class Files extends View {
           if (!this.current(context)) return;
           await this.loadFolder(path, context);
         }
+        if (this.doc) await this.reread(context);
         const top = await exec("git", ["rev-parse", "--show-toplevel", "--show-prefix"], { cwd, on }).catch(() => null);
         if (!this.current(context)) return;
         let marks = CLEAN, ignored = this.ignored;
@@ -265,7 +267,7 @@ export default class Files extends View {
   }
 
   show(path, cx) {
-    this.code?.release(); this.code = null; this.file = path; this.fileError = null;
+    this.code?.release(); this.code = this.doc = null; this.file = path; this.fileError = null;
     if (!path || !cx) return;
     const context = this.context, root = this.root, on = this.on;
     cx.spawn(async cx => {
@@ -274,6 +276,7 @@ export default class Files extends View {
         if (this.file !== path || !this.current(context)) return;
         if (text === null) { this.fileError = "This file is no longer available"; return; }
         if (text.includes("\0")) { this.fileError = "Binary file · no text preview"; return; }
+        if (isMarkdown(path)) { this.doc = parse(text.slice(0, 400000)).blocks; return; }
         const t = theme(), ext = path.includes(".") ? path.split(".").pop() : "txt";
         this.code = EditorState.new({ language: LANG[ext] ?? ext, readonly: true,
           value: text.length > 400000 ? text.slice(0, 400000) + "\n… (file truncated)" : text,
@@ -281,6 +284,23 @@ export default class Files extends View {
       } catch { if (this.file === path && this.current(context)) this.fileError = "Cannot preview this file (binary, too large, or unreadable)"; }
       finally { cx.notify(); }
     });
+  }
+
+  /** Shows what an agent writes to the document in the preview. */
+  async reread(context) {
+    const path = this.file;
+    let text;
+    try { text = await readTextFile(under(this.root, path), { on: this.on }); } catch { return; }
+    if (this.file !== path || !this.doc || !this.current(context)) return;
+    this.doc = text === null ? null : parse(text.slice(0, 400000)).blocks;
+    if (text === null) this.fileError = "This file is no longer available";
+  }
+
+  /** A link in the preview shows another file of this folder here. Web links open in the browser. */
+  follow(href, cx) {
+    const to = target(this.file, href);
+    if (to.url) cx.open_url(to.url);
+    else if (to.path) { this.show(to.path, cx); cx.notify(); }
   }
 
   edit(path) {
@@ -362,12 +382,14 @@ export default class Files extends View {
       .when(Boolean(this.file), el => el.child(h_flex().h(35).flex_none().px(12).gap(7).items_center().border_t(1).border_b(1).border_color(t.border)
         .child(svg("mods/files/file.svg").size(14).text_color(t.accent))
         .child(div().min_w(0).flex_1().truncate().font_semibold().child(this.file))
-        .when(!this.on && !!this.code, row=>row.child(div().id("split").px(7).py(4).rounded(4).bg(t.raised).text_color(t.muted).cursor_pointer()
+        .when(!this.on && !!(this.code || this.doc), row=>row.child(div().id("split").px(7).py(4).rounded(4).bg(t.raised).text_color(t.muted).cursor_pointer()
           .hover(s=>s.bg(t.hover)).tooltip("Buka di kanan terminal").on_click((_e,cx)=>this.beside(this.file,cx)).child("Split"))
           .child(div().id("edit").px(9).py(4).rounded(4).bg(t.raised).text_color(t.accent).cursor_pointer()
-          .hover(s=>s.bg(t.hover)).on_click(()=>this.edit(this.file)).child("Edit ↗"))))
+          .hover(s=>s.bg(t.hover)).on_click(()=>this.edit(this.file)).child(this.doc ? "Buka ↗" : "Edit ↗"))))
         .child(this.code
         ? Editor.new(this.code).font_family(font.font_family).text_size(font.font_size).flex_1().min_h(0)
+        : this.doc ? v_flex().id("files-doc-" + this.file).flex_1().min_h(0).overflow_y_scrollbar().px(14).pt(12).pb(24)
+          .children(this.doc.map((b, i) => div().flex_none().w_full().mt(space(b, this.doc[i - 1])).child(draw(b, { t, id: "files-text-" + i, link: (url, cx) => this.follow(url, cx) }))))
         : div().p(12).text_color(t.dim).child(this.fileError || "Loading file…")));
   }
 }

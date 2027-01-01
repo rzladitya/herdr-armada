@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from "node:url";
 import {spawn,spawnSync} from "node:child_process";
 import assert from "node:assert/strict";
 const base=fileURLToPath(new URL("../",import.meta.url)),src=join(base,"herdr"),win=process.platform==="win32";
-const PY=win?["py","-3"]:["python3"],PARTS={shared,projects,workspace,task,explorer,split,dialogs,phases,pull,manager,access,engine,editor};
+const PY=win?["py","-3"]:["python3"],PARTS={shared,projects,workspace,task,explorer,split,dialogs,phases,pull,manager,access,engine,editor,reader};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 
 if(!process.argv[2]){
@@ -23,13 +23,15 @@ const H=globalThis.H={shared:{},spaces:[],panes:[],terminals:[],calls:[],overlay
 const make=(id=null)=>{
   const el={kids:[],id_:id,on:{}};
   const api={id(s){el.id_=s;return p;},child(c){el.kids.push(c);return p;},children(l){el.kids.push(...l);return p;},content(c){el.kids.push(c);return p;},
-    when(x,f){return x?f(p):p;},loop(k,o){el.loop=[k,o];return p;},on_click(f){el.on.click=f;return p;},on_change(f){el.on.change=f;return p;},text_color(c){el.ink=c;return p;},bg(c){el.fill=c;return p;},tooltip(s){el.tip=s;return p;},el};
+    when(x,f){return x?f(p):p;},loop(k,o){el.loop=[k,o];return p;},on_click(f){el.on.click=f;return p;},on_change(f){el.on.change=f;return p;},on_link_click(f){el.on.link=f;return p;},on_key_down(f){el.on.key=f;return p;},
+    highlight_range(...m){(el.marks??=[]).push(m);return p;},text_color(c){el.ink=c;return p;},bg(c){el.fill=c;return p;},tooltip(s){el.tip=s;return p;},el};
   const p=new Proxy(el,{get(_,k){return k in api?api[k]:k==="then"?undefined:()=>p;}});
   return p;
 };
 class Field{constructor({value="",...o}={}){this.v=value;this.o=o;this.h={};}static new(o){return new this(o);}
   value(){return this.v;}on(k,f){this.h[k]=f;}focus(){this.focused=true;this.h.focus?.({},cx);}release(){this.released=true;}
-  set_value(v){this.v=v;this.h.change?.({},cx);}set_soft_wrap(){}}
+  set_value(v){this.v=v;this.h.change?.({},cx);}set_soft_wrap(){}
+  selected_range(){return this.range||{start:0,end:0};}set_selected_range(r){this.range=r;}}
 const widget=()=>({new:(a)=>make(typeof a==="string"?a:null)});
 Object.assign(H,{make,Field,widget,home,exec(cmd,args,{cwd}={}){
   H.pending++;H.started++;
@@ -39,22 +41,23 @@ H.env={...process.env,HOME:home,USERPROFILE:home,MISSION_PACKAGE:base,MISSION_BO
 const names={
   "gpui-kit":'const {make}=H;export class View{};export const div=()=>make(),svg=()=>make(),image=()=>make(),PathBuilder={},Background={};',
   "gpui-base":`const {make,Field,widget}=H;export const h_flex=()=>make(),v_flex=()=>make(),Button=widget(),Checkbox=widget(),Input=widget(),Textarea=widget(),Editor=widget(),
-    Popup={new:(id,t)=>make(id).child(t)},ScrollHandle={new:()=>({})};export class InputState extends Field{};export class TextareaState extends Field{};export class EditorState extends Field{};`,
+    Popup={new:(id,t)=>make(id).child(t)},ScrollHandle={new:()=>({to:[],scroll_to_item(i){this.to.push(i);},viewport_size:()=>({width:800,height:500})})},
+    TextView={markdown:(id,text)=>make(id).child(text)};export class InputState extends Field{};export class TextareaState extends Field{};export class EditorState extends Field{};`,
   "herdr":`const list=(n,r)=>(...a)=>{H.calls.push([n,...a]);return r;};
     export const checking=()=>false,props=()=>H.props,theme=()=>new Proxy({},{get:(_,k)=>"#"+String(k)}),settings=()=>({font_family:"mono",font_size:13}),
     appHome=()=>H.home,home=()=>H.home,spaces=()=>H.spaces,panes=()=>H.panes,terminals=()=>H.terminals,shared=k=>H.shared[k],
     setShared=(k,v)=>{H.shared[k]=v;},run=list("run"),notify=n=>{H.notes.push(n);},openOverlay=o=>{H.overlays.push(o);},closeOverlay=()=>{H.overlays.pop();},
     exec=(...a)=>H.exec(...a),window=()=>({visible:true,platform:"windows"}),watchFolder=()=>new Promise(()=>{}),keys=()=>[],layout=()=>null,layoutOptions=()=>({}),
     knownAgents=async()=>[{key:"mission-v2",installed:true,run:["C:/paket/Armada.cmd"]}],pickFolder=async()=>H.folder,
-    readTextFile=async p=>H.disk,writeTextFile=async(p,s,expected)=>{if(H.disk!==undefined){if(H.disk!==expected)throw Error("changed");H.disk=s;}else H.write(p,s);},
-    nextCommand=()=>new Promise(()=>{}),focused=()=>null;`};
+    readTextFile=async p=>H.files&&p in H.files?H.files[p]:H.disk,writeTextFile=async(p,s,expected)=>{if(H.disk!==undefined){if(H.disk!==expected)throw Error("changed");H.disk=s;}else H.write(p,s);},
+    nextCommand=()=>new Promise(()=>{}),focused=()=>H.focused??null;`};
 H.write=(p,s)=>writeFileSync(p,s);
 writeFileSync(home+"/package.json",'{"type":"module"}');
 for(const [n,code] of Object.entries(names)){mkdirSync(home+"/node_modules/"+n,{recursive:true});
   writeFileSync(home+"/node_modules/"+n+"/package.json",'{"type":"module","main":"index.js"}');writeFileSync(home+"/node_modules/"+n+"/index.js",code);}
 cpSync(src,home+"/mods",{recursive:true});
 
-const cx={open_url(u){H.calls.push(['url','open',u]);},notify(){},stop_propagation(){},sleep:()=>new Promise(()=>{}),timer:{every(_ms,f){H.timers.push(f);}},spawn(f){Promise.resolve(f(cx)).catch(e=>{H.failed=e;});}};
+const cx={focus_handle:()=>({focus(){H.keys=this;}}),write_to_clipboard(s){H.clip=s;},open_url(u){H.calls.push(['url','open',u]);},notify(){},stop_propagation(){},sleep:()=>new Promise(()=>{}),timer:{every(_ms,f){H.timers.push(f);}},spawn(f){Promise.resolve(f(cx)).catch(e=>{H.failed=e;});}};
 /** Runs timers until every service call has answered and nothing new starts. */
 async function settle(){
   for(let quiet=0;quiet<2;){
@@ -94,6 +97,7 @@ async function shared(){
     if(existsSync(f)&&m!=="mission-desk"){copies++;assert(canon.equals(readFileSync(f)),m+"/ui.js differs from mission-desk/ui.js");}
   }
   assert.equal(copies,6);
+  assert(readFileSync(join(src,"mission-editor/md.js")).equals(readFileSync(join(src,"mission-files/md.js"))),"mission-files/md.js differs from mission-editor/md.js");
   const layout=JSON.stringify(JSON.parse(readFileSync(join(src,"armada.json"),"utf8")));
   for(const [,m] of layout.matchAll(/"mod":"(mission-[a-z]+)"/g))assert(existsSync(join(src,m,"main.js")),m);
   assert(!/preview capture|App Preview/i.test(layout));
@@ -287,6 +291,10 @@ async function explorer(){
   for(const f of [".env","node_modules","node_modules/p"])assert.deepEqual(row(f),["","#dim",undefined]);
   const {decorate}=await import(pathToFileURL(home+"/mods/mission-files/main.js"));
   assert.deepEqual(decorate(" D web/x/h.js\0MD web/m.js\0 M luar.js\0?? web/x/y/u.js\0UU web/x/c.js\0","web/"),{files:{"x/h.js":"D","m.js":"D","x/y/u.js":"U","x/c.js":"!"},folders:{"x/y":"U",x:"!"}});
+  // A document is shown for reading, follows its links here, and changes when an agent writes to it.
+  put("web/baca.md");H.disk="# Judul\n\n[lain](tetap/t.md)\n";files.v.show("baca.md",cx);await until(()=>files.at("files-text-0"));assert.match(files.draw(),/baca\.md\nSplit\nBuka ↗\n# Judul/);
+  H.disk="# Judul baru\n";files.v.context.pollAt=0;await until(()=>{for(const t of H.timers)t(cx);return /# Judul baru/.test(files.draw());});
+  files.at("files-text-0").on.link("tetap/t.md",cx);assert.equal(files.v.file,"tetap/t.md");files.v.show(null);rmSync(join(top,"web/baca.md"));
   // Back to clean: the marks go away by themselves.
   put("web/src/a.js");rmSync(join(top,"web/src/baru.js"));files.v.context.pollAt=0;files.v.context.catchUp=true;await until(()=>{for(const t of H.timers)t(cx);return !files.at("file-src").tip;});
   assert.deepEqual(row("src/a.js"),["","#foreground",undefined]);
@@ -536,6 +544,64 @@ async function editor(){
   await e.click("save");assert.equal(H.disk,"b\r\n");assert(!e.v.dirty);
   e.v.editor.set_value("mine\n");H.disk="external";assert.match(await e.click("save"),/Gagal menyimpan/);assert.equal(H.disk,"external");assert(e.v.dirty);
   H.spaces=[];
+}
+
+/** Markdown: how a document is cut, where its links lead, and reading, searching and editing it while an agent writes. */
+async function reader(){
+  const m=await import(pathToFileURL(home+"/mods/mission-editor/md.js")),kinds=d=>d.blocks.map(b=>b.kind).join(" ");
+  assert.deepEqual(["a.md","B.MARKDOWN","a.mdx","md",""].map(m.isMarkdown),[true,true,false,false,false]);
+  const d=m.parse(`\uFEFF---\r\ntitle: "Rencana: satu"\r\ntags:\r\n  - a\r\n  - b\r\n---\r\n# Judul *utama*\r\n\r\nTeks <nama berkas> dan \`<ID>\`, <b>tebal</b> [x](<dua kata.md>).\r\n<!-- rahasia\r\nlanjut -->\r\n![Alur](img/alur.png) ![](b.png)\r\n`
+    +"> [!WARNING]\n> Awas `kode`.\n> ```sh\n> rm x\n> ```\n\n```js {1}\n# bukan judul\n<!-- tetap -->\n```\n- butir\n  ```py\n  x=1\n  ```\n\n## Judul utama\nDua\n---\n# Judul utama\n[ref]: https://example.com \"R\"\n~~~~\n```\n~~~\n~~~~\n> ```\n> terbuka\n\n# Sesudah kutipan\n");
+  assert.equal(kinds(d),"meta text note code text text text text code text text");
+  assert.deepEqual(d.blocks[0].rows,[["title","Rencana: satu"],["tags","- a - b"]]);
+  assert.match(d.blocks[1].text,/Teks \\<nama berkas> dan `<ID>`, <b>tebal<\/b> \[x\]\(<dua kata\.md>\)\.\nGambar: Alur \(alur\.png\) Gambar: b\.png$/);assert(!d.blocks.some(b=>/rahasia|lanjut/.test(b.text)));
+  assert.deepEqual([d.blocks[2].name,d.blocks[2].text],["Peringatan","Awas `kode`.\n```sh\nrm x\n```"]);
+  assert.deepEqual([d.blocks[3].lang,d.blocks[3].text],["js","# bukan judul\n<!-- tetap -->"]);assert.match(d.blocks[4].text,/^- butir\n  ```py\n  x=1\n  ```$/);
+  assert.equal(d.blocks[8].text,"```\n~~~");assert.match(d.blocks[1].tail,/\[ref\]: https:\/\/example\.com "R"/);assert(!d.blocks[7].tail);
+  assert.deepEqual(d.toc.map(x=>x.level+x.slug+"@"+x.block),["1judul-utama@1","2judul-utama-1@5","2dua@6","1judul-utama-2@7","1sesudah-kutipan@10"]);
+  assert.equal(m.slug("Apa & Siapa? (v2.1) – Ünïk_kode"),"apa--siapa-v21--ünïk_kode");
+  // A search reads what the reader sees: over markup, letter case and the ends of lines.
+  const f=m.parse("# A\n\nSatu **batas** waktu.\n\nDua batas\nwaktu [batas waktu](batas-waktu.md).\n\n```\nBATAS  WAKTU\n```\n",true),hits=m.find(f.blocks," Batas waktu ");
+  assert.deepEqual(hits.map(h=>f.blocks[h.block].text.slice(h.start,h.end)),["batas** waktu","batas\nwaktu","batas waktu","BATAS  WAKTU"]);assert(hits[2].down>hits[1].down);
+  assert.deepEqual([m.find(f.blocks," "),m.find(f.blocks,"tidak")],[[],[]]);assert.equal(m.find([{kind:"text",text:"a".repeat(900)}],"a").length,500);
+  // Links: the web, this document, and files of the project. Nothing outside it, and no other programs.
+  const to=(href,at="docs/a/b.md")=>m.target(at,href);
+  assert.deepEqual(to("HTTPS://example.com/x"),{url:"HTTPS://example.com/x"});assert.deepEqual(to("#Judul-utama"),{heading:"Judul-utama"});
+  assert.deepEqual(to("../c%20d.md?x=1#dua"),{path:"docs/c d.md",heading:"dua"});assert.deepEqual(to("/README.md"),{path:"README.md",heading:""});assert.equal(to("./100%.md").path,"docs/a/100%.md");
+  for(const bad of ["mailto:a@b.example","file:///C:/x","javascript:alert(1)","C:/Windows/x","//server/x","\\\\server\\x","../../../x","..%2f..%2f..%2fx","vscode://x"])assert(to(bad).error||to(bad).path?.startsWith("docs"),bad+JSON.stringify(to(bad)));
+  for(const bad of ["mailto:a@b.example","file:///C:/x","javascript:alert(1)","//server/x","\\\\server\\x","../../../x","..%2f..%2f..%2fx"])assert(to(bad).error,bad);
+
+  ticking();const root="C:/Kerja/Nusantara",doc="# Satu\n\nIsi **awal**.\n\n```js\nlet a=1;\n```\n\n## Dua\n\nTeks dua.\n\n### Tiga\n\nTeks tiga.\n";
+  H.files={[root+"/docs/a.md"]:null,[root+"/gambar.png"]:"\0"};H.disk=doc;
+  H.spaces=[space("s1",root,[{id:"t0",name:"rencana.md",active:true}],true)];H.panes=[{pane:"p1",tab:"t0",mod:"mission-editor"}];H.focused={tab:"t0",pane:"p1"};
+  const e=await open("mission-editor",{file:root.replaceAll("/","\\")+"\\docs\\rencana.md",relative:"docs/rencana.md",heading:"dua"}),v=e.v,to_=()=>v.scroll.to.at(-1);
+  await wait(200);assert(e.at("baca")&&!e.at("save"),"opens for reading");assert.equal(H.keys,v.keys,"a document alone in its tab gets the keyboard");assert.equal(to_(),2,"opens at the heading of a link");
+  // The list of headings stands beside a wide page and takes the place of a narrow one.
+  assert(!e.at("daftar-isi"));v.width=1000;assert(e.at("daftar-isi")&&e.at("baca"));v.scroll.to=[];await e.click("isi-2");assert.equal(to_(),3);
+  v.width=500;assert(!e.at("daftar-isi"));await e.click("outline");assert(e.at("daftar-isi")&&!e.at("baca"));await e.click("isi-0");assert(e.at("baca")&&!e.at("daftar-isi"));assert.equal(to_(),0);
+  // Code is copied as it is written.
+  const code=e.ids().find(x=>x.startsWith("salin-"));assert.match(await e.click(code),/Tersalin/);assert.equal(H.clip,"let a=1;");
+  const follow=async href=>{e.at("teks-0").on.link(href,cx);await settle();return e.draw();},tabs=()=>H.calls.filter(c=>c[1]==="tab.new").length;
+  await follow("lain.md#dua");assert.deepEqual([last("tab.new").name,last("tab.new").mod,last("tab.new").space,last("tab.new").props],["lain.md","mission-editor","s1",{file:root+"/docs/lain.md",relative:"docs/lain.md",heading:"dua"}]);
+  const opened=tabs();assert.match(await follow("a.md"),/Berkas ini tidak ada: docs\/a\.md/);assert.match(await follow("../gambar.png"),/bukan berkas teks/);assert.match(await follow("../../x.md"),/Di luar proyek/);
+  assert.match(await follow("file:///C:/x"),/tidak dibuka/);assert.match(await follow("#empat"),/Bagian ini tidak ada/);await follow("#tiga");assert.equal(to_(),3);assert.equal(tabs(),opened);
+  await follow("https://example.com");assert.deepEqual(H.calls.at(-1),["url","open","https://example.com"]);
+  // Search with Ctrl+F, Enter and Escape.
+  const key=async(key,control=false)=>{e.at("editor").on.key({key,modifiers:{control}},cx);await settle();return e.draw();};
+  await key("f",true);assert(v.finding.input.focused);v.finding.input.set_value("teks");assert.match(e.draw(),/1 dari 2/);v.finding.input.h.submit({},cx);assert.match(e.draw(),/2 dari 2/);await e.click("find-next");assert.match(e.draw(),/1 dari 2/);
+  assert.equal(e.ids().filter(x=>x.startsWith("teks-")&&e.at(x).marks).length,2);v.finding.input.set_value("zzz");assert.match(e.draw(),/Tidak ada/);
+  const input=v.finding.input;await key("escape");assert(!v.finding&&input.released);
+  // What an agent writes appears by itself, also during a search. Code that did not change keeps its view.
+  const kept=[...v.codes.values()][0];H.disk=doc+"\n## Empat\n\nTeks empat.\n";await v.follow(cx);assert.match(e.draw(),/Diperbarui dari disk/);assert(v.doc.toc.some(x=>x.slug==="empat"));assert.equal([...v.codes.values()][0],kept);assert(!v.dirty);
+  await e.click("find");v.finding.input.set_value("teks");H.disk+="\nTeks lagi.\n";await v.follow(cx);assert.match(e.draw(),/1 dari 4/);
+  // Edit, and read what is not saved yet. A change on disk never replaces it, and saving does not replace that change.
+  await e.click("mode");assert(!e.at("baca")&&e.at("save")&&!v.finding);v.editor.set_value("# Punya saya\n");await e.click("mode");assert.match(e.draw(),/# Punya saya/);assert(e.at("save"),"unsaved text can be saved while reading");
+  H.disk="# Dari agent\n";await v.follow(cx);assert.match(e.draw(),/juga berubah di disk/);assert.equal(v.editor.value(),"# Punya saya\n");v.error="";await v.follow(cx);assert.equal(v.error,"","said once");
+  assert.match(await e.click("save"),/Gagal menyimpan/);assert.equal(H.disk,"# Dari agent\n");
+  v.editor.set_value(v.base);H.disk=null;await v.follow(cx);assert.match(e.draw(),/tidak ada lagi di disk/);H.disk="# Kembali\r\n\r\nBaris.\r\n";await v.follow(cx);assert.match(e.draw(),/# Kembali/);assert(v.crlf&&!v.dirty&&!v.error);
+  // Beside a terminal the keyboard stays where it is. Other files open for editing.
+  H.keys=null;H.panes.push({pane:"p0",tab:"t0",terminal:"7"});await open("mission-editor",{file:root+"/rencana.md",relative:"rencana.md"});assert.equal(H.keys,null);
+  const py=await open("mission-editor",{file:root+"/a.py",relative:"a.py"});assert(py.at("save")&&!py.at("mode")&&!py.at("baca"));
 }
 
 const started=Date.now();
